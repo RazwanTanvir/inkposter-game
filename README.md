@@ -2,13 +2,13 @@
 
 A browser-first, mobile-native party drawing game modeled on *A Fake Artist Goes to New York*, built with **Vite + React 19 + TypeScript + Tailwind CSS v4 + HTML5 Canvas** and engineered to run at **\$0/month on the Firebase Spark Free Tier** (Hosting + Realtime Database + Anonymous Auth — no Cloud Functions or credit card required).
 
-Production target: **`https://imposter.razwantanvir.com`**
+Production target: **`https://inkposter.razwantanvir.com`**
 
 ---
 
 ## Key Features
 
-- **Zero-Install Shareable Rooms**: Create a room and share `https://imposter.razwantanvir.com/room/X7K9` — players pick a nickname and an ink color and jump straight in.
+- **Zero-Install Shareable Rooms**: Create a room and share `https://inkposter.razwantanvir.com/room/X7K9` — players pick a nickname and an ink color and jump straight in.
 - **Strictly Flat "Swiss Ink Studio" UI**: Zero CSS gradients and zero `backdrop-filter` blurs. Crisp `2px` ink borders, high-contrast solid surfaces, tabular monospace timers, and 12 accessible ink swatches with 2-letter monograms.
 - **Anti-Cheat Enforced in RTDB Security Rules (`database.rules.json`)**:
   - Room root reads are blocked; player roles live in user-scoped `/private/$uid` nodes (the Imposter receives `{ role: "IMPOSTER" }` with no `word` field).
@@ -63,24 +63,24 @@ npx -y firebase-tools@13.35.1 emulators:exec --only auth,database "npm run test:
 
 ---
 
-## Zero-Cost Deployment to `https://imposter.razwantanvir.com` (Firebase Spark)
+## Zero-Cost Deployment to `https://inkposter.razwantanvir.com` (Firebase Spark)
 
 1. **Create a Firebase Project (Spark Plan — \$0, no billing account)**:
    - Open [Firebase Console](https://console.firebase.google.com/) and create a project (keep it on the **Spark** plan).
    - **Authentication** → *Sign-in method* → Enable **Anonymous**.
-   - **Authentication** → *Settings* → *Authorized domains* → Add **`imposter.razwantanvir.com`**.
+   - **Authentication** → *Settings* → *Authorized domains* → Add **`inkposter.razwantanvir.com`**.
    - **Realtime Database** → *Create Database* (start in locked mode — we deploy `database.rules.json` via CLI).
    - **Project Settings** → *Your apps* → Register a **Web app** and copy the Firebase config values.
 2. **Configure Project Files**:
    - Update `.firebaserc` with your actual Firebase Project ID.
-   - Copy `.env.example` to `.env.local` and fill in your `VITE_FIREBASE_*` values (with `VITE_USE_EMULATORS=false` and `VITE_APP_URL=https://imposter.razwantanvir.com`).
+   - Copy `.env.example` to `.env.local` and fill in your `VITE_FIREBASE_*` values (with `VITE_USE_EMULATORS=false` and `VITE_APP_URL=https://inkposter.razwantanvir.com`).
 3. **Build & Deploy Hosting + Database Rules**:
    ```bash
    npm run build
    firebase login
    firebase deploy --only hosting,database
    ```
-4. **Connect Custom Subdomain `imposter.razwantanvir.com`**:
-   - In Firebase Console → **Hosting** → **Add custom domain** → enter **`imposter.razwantanvir.com`**.
+4. **Connect Custom Subdomain `inkposter.razwantanvir.com`**:
+   - In Firebase Console → **Hosting** → **Add custom domain** → enter **`inkposter.razwantanvir.com`**.
    - Add the **TXT** verification record and **A** records provided by Firebase to the DNS settings for `razwantanvir.com`.
    - Firebase automatically provisions a free SSL certificate once DNS propagates.

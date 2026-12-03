@@ -65,7 +65,7 @@ export function HomeScreen({
                 INKPOSTER
               </h1>
               <p className="font-mono-tabular text-[11px] font-medium text-[#5E5C54]">
-                imposter.razwantanvir.com
+                inkposter.razwantanvir.com
               </p>
             </div>
           </div>

@@ -19,7 +19,7 @@ export function getCanonicalBaseUrl(): string {
     return window.location.origin;
   }
   const envUrl = import.meta.env.VITE_APP_URL as string | undefined;
-  return (envUrl || 'https://imposter.razwantanvir.com').replace(/\/$/, '');
+  return (envUrl || 'https://inkposter.razwantanvir.com').replace(/\/$/, '');
 }
 
 export function getRoomShareUrl(roomCode: string): string {

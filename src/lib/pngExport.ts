@@ -12,7 +12,7 @@ export interface ExportArtworkOptions {
 
 /**
  * Render a flat Swiss-Ink poster PNG (1080x1280) with the 1:1 drawing,
- * revealed word, player ink legend, and imposter.razwantanvir.com footer.
+ * revealed word, player ink legend, and inkposter.razwantanvir.com footer.
  */
 export function exportArtworkPng(options: ExportArtworkOptions): void {
   const { roomCode, category, word, strokes, players, imposterUids } = options;
@@ -93,7 +93,7 @@ export function exportArtworkPng(options: ExportArtworkOptions): void {
   // Watermark footer
   ctx.fillStyle = '#5E5C54';
   ctx.font = '500 20px "JetBrains Mono", monospace';
-  ctx.fillText('inkposter · imposter.razwantanvir.com', 60, height - 34);
+  ctx.fillText('inkposter · inkposter.razwantanvir.com', 60, height - 34);
 
   const link = document.createElement('a');
   link.download = `inkposter-${roomCode}-${word.toLowerCase().replace(/\s+/g, '-')}.png`;
