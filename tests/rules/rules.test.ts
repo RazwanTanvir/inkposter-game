@@ -1,0 +1,282 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import { get, ref, serverTimestamp, set, update } from 'firebase/database';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+
+const PROJECT_ID = 'demo-inkposter-rules-test';
+
+let testEnv: RulesTestEnvironment;
+
+beforeAll(async () => {
+  const rules = readFileSync(resolve(process.cwd(), 'database.rules.json'), 'utf8');
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    database: {
+      host: '127.0.0.1',
+      port: 9000,
+      rules,
+    },
+  });
+});
+
+beforeEach(async () => {
+  await testEnv.clearDatabase();
+});
+
+afterAll(async () => {
+  await testEnv.cleanup();
+});
+
+async function seedDrawingRoom() {
+  const now = Date.now();
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.database();
+    await set(ref(db, 'rooms/X7K9'), {
+      meta: {
+        roomCode: 'X7K9',
+        hostUid: 'alex',
+        createdAt: now,
+        locked: false,
+      },
+      settings: {
+        mode: 'CLASSIC',
+        rounds: 2,
+        turnDurationMs: 12000,
+        imposterCount: 1,
+        categoryFilter: 'ALL',
+        tieRule: 'IMPOSTER_WINS',
+      },
+      public: {
+        phase: 'DRAWING',
+        roundId: 1,
+        dealerUid: 'alex',
+        category: 'Animals',
+        wordCommitment: 'hash123',
+        turnOrder: ['alex', 'maya', 'sam'],
+        totalTurns: 6,
+        activeTurnIndex: 1,
+        activeDrawerUid: 'maya',
+        handoffMs: 1500,
+        turnStartedAt: now - 3000,
+        takenColors: {
+          crimson: 'alex',
+          cobalt: 'maya',
+          teal: 'sam',
+        },
+      },
+      players: {
+        alex: {
+          name: 'Alex',
+          colorId: 'crimson',
+          colorHex: '#D62828',
+          joinedAt: now - 5000,
+          roleType: 'PLAYER',
+          score: 0,
+        },
+        maya: {
+          name: 'Maya',
+          colorId: 'cobalt',
+          colorHex: '#1D4ED8',
+          joinedAt: now - 4000,
+          roleType: 'PLAYER',
+          score: 0,
+        },
+        sam: {
+          name: 'Sam',
+          colorId: 'teal',
+          colorHex: '#0F766E',
+          joinedAt: now - 3000,
+          roleType: 'PLAYER',
+          score: 0,
+        },
+      },
+      presence: {
+        alex: { online: true, lastSeen: now },
+        maya: { online: true, lastSeen: now },
+        sam: { online: true, lastSeen: now },
+      },
+      rounds: {
+        '1': {
+          private: {
+            alex: { role: 'ARTIST', word: 'Giraffe', salt: 's1', aliases: [] },
+            maya: { role: 'ARTIST', word: 'Giraffe', salt: 's1', aliases: [] },
+            sam: { role: 'IMPOSTER' },
+          },
+          dealerVault: {
+            word: 'Giraffe',
+            salt: 's1',
+            aliases: [],
+            imposterUids: { sam: true },
+          },
+          strokes: {
+            '0': {
+              playerUid: 'alex',
+              colorHex: '#D62828',
+              done: true,
+              chunks: {
+                '0': '1000,1000;2000,2000',
+              },
+            },
+          },
+        },
+      },
+    });
+  });
+}
+
+describe('RTDB Anti-Cheat Security Rules', () => {
+  it('blocks reading room root, other player secrets, and dealerVault', async () => {
+    await seedDrawingRoom();
+    const samDb = testEnv.authenticatedContext('sam').database();
+    const anonDb = testEnv.unauthenticatedContext().database();
+
+    // Unauthenticated users cannot read anything
+    await assertFails(get(ref(anonDb, 'rooms/X7K9/public')));
+    // Authenticated imposter cannot read room root
+    await assertFails(get(ref(samDb, 'rooms/X7K9')));
+    // Imposter cannot read another player's private role or dealerVault
+    await assertFails(get(ref(samDb, 'rooms/X7K9/rounds/1/private/alex')));
+    await assertFails(get(ref(samDb, 'rooms/X7K9/rounds/1/dealerVault')));
+    // Imposter CAN read their own private node
+    await assertSucceeds(get(ref(samDb, 'rooms/X7K9/rounds/1/private/sam')));
+  });
+
+  it('enforces single-stroke, active-turn-only, append-only, bounded stroke chunks', async () => {
+    await seedDrawingRoom();
+    const samDb = testEnv.authenticatedContext('sam').database();
+    const mayaDb = testEnv.authenticatedContext('maya').database();
+
+    // Sam (not active drawer) cannot draw on Maya's turn
+    await assertFails(
+      set(ref(samDb, 'rooms/X7K9/rounds/1/strokes/1/chunks/0'), '1000,1000;1500,1500'),
+    );
+
+    // Maya cannot erase or overwrite Alex's previous stroke
+    await assertFails(set(ref(mayaDb, 'rooms/X7K9/rounds/1/strokes/0/chunks/0'), '0,0'));
+
+    // Maya cannot submit out-of-bounds coordinates (> 10000)
+    await assertFails(
+      set(ref(mayaDb, 'rooms/X7K9/rounds/1/strokes/1/chunks/0'), '15000,2000'),
+    );
+
+    // Maya CAN write valid quantized chunk on her turn
+    await assertSucceeds(
+      update(ref(mayaDb), {
+        'rooms/X7K9/rounds/1/strokes/1/playerUid': 'maya',
+        'rooms/X7K9/rounds/1/strokes/1/colorHex': '#1D4ED8',
+        'rooms/X7K9/rounds/1/strokes/1/chunks/0': '2100,4500;2400,4200',
+      }),
+    );
+
+    // Maya CANNOT overwrite chunk 0 once written
+    await assertFails(
+      set(ref(mayaDb, 'rooms/X7K9/rounds/1/strokes/1/chunks/0'), '3000,3000'),
+    );
+
+    // Maya locks her stroke; afterwards she CANNOT add chunk 1
+    await assertSucceeds(set(ref(mayaDb, 'rooms/X7K9/rounds/1/strokes/1/done'), true));
+    await assertFails(
+      set(ref(mayaDb, 'rooms/X7K9/rounds/1/strokes/1/chunks/1'), '3000,3000'),
+    );
+  });
+
+  it('enforces blind voting, no self-votes, and immutable votes', async () => {
+    await seedDrawingRoom();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await set(ref(ctx.database(), 'rooms/X7K9/public/phase'), 'VOTING');
+    });
+
+    const alexDb = testEnv.authenticatedContext('alex').database();
+    const samDb = testEnv.authenticatedContext('sam').database();
+
+    // Self-vote is blocked
+    await assertFails(set(ref(samDb, 'rooms/X7K9/rounds/1/votes/sam'), 'sam'));
+
+    // Valid vote succeeds
+    await assertSucceeds(
+      update(ref(alexDb), {
+        'rooms/X7K9/rounds/1/votes/alex': 'sam',
+        'rooms/X7K9/rounds/1/voteStatus/alex': true,
+      }),
+    );
+
+    // Overwriting an existing vote is blocked
+    await assertFails(set(ref(alexDb, 'rooms/X7K9/rounds/1/votes/alex'), 'maya'));
+
+    // Sam cannot peek at Alex's vote while VOTING
+    await assertFails(get(ref(samDb, 'rooms/X7K9/rounds/1/votes/alex')));
+    await assertFails(get(ref(samDb, 'rooms/X7K9/rounds/1/votes')));
+    // Public voteStatus IS readable
+    await assertSucceeds(get(ref(samDb, 'rooms/X7K9/rounds/1/voteStatus')));
+  });
+
+  it('hides secretWord during FINAL_GUESS until imposter submits guess or deadline passes', async () => {
+    await seedDrawingRoom();
+    const now = Date.now();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.database();
+      await update(ref(db), {
+        'rooms/X7K9/public/phase': 'FINAL_GUESS',
+        'rooms/X7K9/public/guessDeadline': now + 20000,
+        'rooms/X7K9/rounds/1/tally': {
+          accusedUid: 'sam',
+          isTie: false,
+          imposterCaught: true,
+          imposterUids: { sam: true },
+          counts: { sam: 2, maya: 1 },
+        },
+      });
+    });
+
+    const alexDb = testEnv.authenticatedContext('alex').database();
+    const samDb = testEnv.authenticatedContext('sam').database();
+
+    // Neither reveal nor premature reveal write is allowed before guess/deadline
+    await assertFails(get(ref(samDb, 'rooms/X7K9/rounds/1/reveal')));
+    await assertFails(
+      set(ref(alexDb, 'rooms/X7K9/rounds/1/reveal'), {
+        word: 'Giraffe',
+        salt: 's1',
+        outcome: 'ARTISTS_WIN',
+      }),
+    );
+
+    // Non-imposter cannot submit finalGuess
+    await assertFails(
+      set(ref(alexDb, 'rooms/X7K9/rounds/1/finalGuess'), {
+        text: 'Elephant',
+        submittedAt: serverTimestamp(),
+        submittedByUid: 'alex',
+      }),
+    );
+
+    // Caught imposter CAN submit finalGuess
+    await assertSucceeds(
+      set(ref(samDb, 'rooms/X7K9/rounds/1/finalGuess'), {
+        text: 'Giraffe',
+        submittedAt: serverTimestamp(),
+        submittedByUid: 'sam',
+      }),
+    );
+
+    // Now dealer/artist can write reveal & transition to RESULTS
+    await assertSucceeds(
+      update(ref(alexDb), {
+        'rooms/X7K9/rounds/1/reveal': {
+          word: 'Giraffe',
+          salt: 's1',
+          outcome: 'IMPOSTER_STOLE_WIN',
+        },
+        'rooms/X7K9/public/phase': 'RESULTS',
+      }),
+    );
+
+    await assertSucceeds(get(ref(samDb, 'rooms/X7K9/rounds/1/reveal')));
+  });
+});

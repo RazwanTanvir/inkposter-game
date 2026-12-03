@@ -1,0 +1,18 @@
+{
+  "name": "Inkposter",
+  "short_name": "Inkposter",
+  "description": "Mobile web-based imposter drawing party game.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F5F4EF",
+  "theme_color": "#F5F4EF",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

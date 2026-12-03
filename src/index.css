@@ -1,0 +1,89 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100dvh;
+    background-color: var(--bg-canvas-shell);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: contain;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.ink-card {
+  background-color: var(--surface-card);
+  border: 2px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: 3px 3px 0 var(--border-strong);
+}
+
+.ink-card-flat {
+  background-color: var(--surface-card);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+.ink-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  border: 2px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--border-strong);
+  transition: transform 80ms ease, box-shadow 80ms ease, background-color 120ms ease;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ink-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--border-strong);
+}
+
+.ink-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.ink-input {
+  width: 100%;
+  background-color: var(--surface-card);
+  color: var(--ink-primary);
+  border: 2px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 0.6875rem 0.875rem;
+  font-size: 1rem;
+  outline: none;
+}
+
+.ink-input:focus {
+  border-color: var(--status-accent);
+}
+
+.no-touch-select {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}

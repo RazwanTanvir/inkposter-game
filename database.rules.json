@@ -1,0 +1,192 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "roomIndex": {
+      ".indexOn": ["createdAt"],
+      "$roomCode": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.child('createdAt').val() === now) || (!newData.exists() && data.child('createdAt').val() + 86400000 < now))",
+        ".validate": "$roomCode.matches(/^[A-Z0-9]{4}$/) && newData.hasChildren(['createdAt']) && newData.child('createdAt').isNumber()"
+      }
+    },
+
+    "rooms": {
+      ".read": false,
+      ".write": false,
+
+      "$roomCode": {
+        ".read": false,
+        ".write": "auth != null && !newData.exists() && data.child('meta/createdAt').val() + 86400000 < now",
+
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() === auth.uid && newData.child('createdAt').val() === now && newData.child('roomCode').val() === $roomCode) || (data.exists() && (data.child('hostUid').val() === auth.uid || (root.child('rooms/' + $roomCode + '/presence/' + data.child('hostUid').val() + '/online').val() === false && now >= root.child('rooms/' + $roomCode + '/presence/' + data.child('hostUid').val() + '/lastSeen').val() + 15000 && root.child('rooms/' + $roomCode + '/players/' + auth.uid).exists() && newData.child('hostUid').val() === auth.uid))))",
+          ".validate": "newData.hasChildren(['roomCode', 'hostUid', 'createdAt', 'locked']) && newData.child('roomCode').val() === $roomCode && newData.child('hostUid').isString() && newData.child('createdAt').isNumber() && newData.child('locked').isBoolean()"
+        },
+
+        "settings": {
+          ".read": "auth != null",
+          ".write": "auth != null && (!root.child('rooms/' + $roomCode + '/meta').exists() || (root.child('rooms/' + $roomCode + '/meta/hostUid').val() === auth.uid && (root.child('rooms/' + $roomCode + '/public/phase').val() === 'LOBBY' || root.child('rooms/' + $roomCode + '/public/phase').val() === 'RESULTS')))",
+          ".validate": "newData.hasChildren(['mode', 'rounds', 'turnDurationMs', 'imposterCount', 'categoryFilter', 'tieRule']) && (newData.child('mode').val() === 'CLASSIC' || newData.child('mode').val() === 'GAME_MASTER') && newData.child('rounds').isNumber() && newData.child('rounds').val() >= 1 && newData.child('rounds').val() <= 3 && newData.child('turnDurationMs').isNumber() && newData.child('turnDurationMs').val() >= 10000 && newData.child('turnDurationMs').val() <= 20000 && newData.child('imposterCount').isNumber() && newData.child('imposterCount').val() >= 1 && newData.child('imposterCount').val() <= 2 && (newData.child('tieRule').val() === 'IMPOSTER_WINS' || newData.child('tieRule').val() === 'REVOTE')"
+        },
+
+        "public": {
+          ".read": "auth != null",
+          ".write": "auth != null && (!root.child('rooms/' + $roomCode + '/meta').exists() || auth.uid === root.child('rooms/' + $roomCode + '/public/dealerUid').val() || auth.uid === root.child('rooms/' + $roomCode + '/meta/hostUid').val())",
+          ".validate": "newData.hasChildren(['phase', 'roundId', 'dealerUid']) && (newData.child('phase').val() === 'LOBBY' || newData.child('phase').val() === 'ROLE_REVEAL' || newData.child('phase').val() === 'DRAWING' || newData.child('phase').val() === 'VOTING' || newData.child('phase').val() === 'TALLYING' || newData.child('phase').val() === 'FINAL_GUESS' || newData.child('phase').val() === 'RESULTS')",
+
+          "takenColors": {
+            "$colorId": {
+              ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid && !newData.exists()) || (root.child('rooms/' + $roomCode + '/meta/hostUid').val() === auth.uid && !newData.exists()))",
+              ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 128)"
+            }
+          },
+
+          "dealerUid": {
+            ".write": "auth != null && (root.child('rooms/' + $roomCode + '/meta/hostUid').val() === auth.uid || (root.child('rooms/' + $roomCode + '/presence/' + data.val() + '/online').val() === false && now >= root.child('rooms/' + $roomCode + '/presence/' + data.val() + '/lastSeen').val() + 15000 && root.child('rooms/' + $roomCode + '/players/' + auth.uid).exists() && newData.val() === auth.uid))"
+          },
+
+          "phase": {
+            ".write": "auth != null && root.child('rooms/' + $roomCode + '/players/' + auth.uid).exists() && ((data.val() === 'DRAWING' && (newData.val() === 'VOTING') && root.child('rooms/' + $roomCode + '/public/activeTurnIndex').val() + 1 >= root.child('rooms/' + $roomCode + '/public/totalTurns').val() && (auth.uid === root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val() || root.child('rooms/' + $roomCode + '/rounds/' + root.child('rooms/' + $roomCode + '/public/roundId').val() + '/strokes/' + root.child('rooms/' + $roomCode + '/public/activeTurnIndex').val() + '/done').val() === true || now >= root.child('rooms/' + $roomCode + '/public/turnStartedAt').val() + root.child('rooms/' + $roomCode + '/public/handoffMs').val() + root.child('rooms/' + $roomCode + '/settings/turnDurationMs').val() || (root.child('rooms/' + $roomCode + '/presence/' + root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val() + '/online').val() === false && now >= root.child('rooms/' + $roomCode + '/presence/' + root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val() + '/lastSeen').val() + 10000))) || (data.val() === 'FINAL_GUESS' && newData.val() === 'RESULTS' && root.child('rooms/' + $roomCode + '/rounds/' + root.child('rooms/' + $roomCode + '/public/roundId').val() + '/private/' + auth.uid + '/role').val() === 'ARTIST' && (root.child('rooms/' + $roomCode + '/rounds/' + root.child('rooms/' + $roomCode + '/public/roundId').val() + '/finalGuess').exists() || now >= root.child('rooms/' + $roomCode + '/public/guessDeadline').val())))"
+          },
+
+          "activeTurnIndex": {
+            ".write": "auth != null && root.child('rooms/' + $roomCode + '/players/' + auth.uid).exists() && root.child('rooms/' + $roomCode + '/public/phase').val() === 'DRAWING' && newData.val() === data.val() + 1 && (auth.uid === root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val() || root.child('rooms/' + $roomCode + '/rounds/' + root.child('rooms/' + $roomCode + '/public/roundId').val() + '/strokes/' + data.val() + '/done').val() === true || now >= root.child('rooms/' + $roomCode + '/public/turnStartedAt').val() + root.child('rooms/' + $roomCode + '/public/handoffMs').val() + root.child('rooms/' + $roomCode + '/settings/turnDurationMs').val() || (root.child('rooms/' + $roomCode + '/presence/' + root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val() + '/online').val() === false && now >= root.child('rooms/' + $roomCode + '/presence/' + root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val() + '/lastSeen').val() + 10000))"
+          },
+
+          "activeDrawerUid": {
+            ".write": "auth != null && root.child('rooms/' + $roomCode + '/players/' + auth.uid).exists() && root.child('rooms/' + $roomCode + '/public/phase').val() === 'DRAWING' && (auth.uid === data.val() || root.child('rooms/' + $roomCode + '/rounds/' + root.child('rooms/' + $roomCode + '/public/roundId').val() + '/strokes/' + root.child('rooms/' + $roomCode + '/public/activeTurnIndex').val() + '/done').val() === true || now >= root.child('rooms/' + $roomCode + '/public/turnStartedAt').val() + root.child('rooms/' + $roomCode + '/public/handoffMs').val() + root.child('rooms/' + $roomCode + '/settings/turnDurationMs').val() || (root.child('rooms/' + $roomCode + '/presence/' + data.val() + '/online').val() === false && now >= root.child('rooms/' + $roomCode + '/presence/' + data.val() + '/lastSeen').val() + 10000))"
+          },
+
+          "turnStartedAt": {
+            ".write": "auth != null && root.child('rooms/' + $roomCode + '/players/' + auth.uid).exists() && root.child('rooms/' + $roomCode + '/public/phase').val() === 'DRAWING' && newData.val() === now"
+          },
+
+          "voteStartedAt": {
+            ".write": "auth != null && root.child('rooms/' + $roomCode + '/players/' + auth.uid).exists() && (root.child('rooms/' + $roomCode + '/public/phase').val() === 'DRAWING' || root.child('rooms/' + $roomCode + '/public/phase').val() === 'VOTING') && (!newData.exists() || newData.val() === now)"
+          }
+        },
+
+        "players": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && ((auth.uid === $uid && (!data.exists() || (newData.exists() && newData.child('score').val() === data.child('score').val()))) || (root.child('rooms/' + $roomCode + '/meta/hostUid').val() === auth.uid && (!newData.exists() || root.child('rooms/' + $roomCode + '/public/phase').val() === 'LOBBY' || root.child('rooms/' + $roomCode + '/public/phase').val() === 'TALLYING' || root.child('rooms/' + $roomCode + '/public/phase').val() === 'FINAL_GUESS' || root.child('rooms/' + $roomCode + '/public/phase').val() === 'RESULTS')) || (root.child('rooms/' + $roomCode + '/public/dealerUid').val() === auth.uid && (root.child('rooms/' + $roomCode + '/public/phase').val() === 'TALLYING' || root.child('rooms/' + $roomCode + '/public/phase').val() === 'FINAL_GUESS')) || (root.child('rooms/' + $roomCode + '/public/phase').val() === 'FINAL_GUESS' && root.child('rooms/' + $roomCode + '/rounds/' + root.child('rooms/' + $roomCode + '/public/roundId').val() + '/private/' + auth.uid + '/role').val() === 'ARTIST' && (root.child('rooms/' + $roomCode + '/rounds/' + root.child('rooms/' + $roomCode + '/public/roundId').val() + '/finalGuess').exists() || now >= root.child('rooms/' + $roomCode + '/public/guessDeadline').val()) && newData.exists() && newData.child('name').val() === data.child('name').val() && newData.child('score').val() >= data.child('score').val() && newData.child('score').val() <= data.child('score').val() + 1))",
+            ".validate": "!newData.exists() || (newData.hasChildren(['name', 'colorId', 'colorHex', 'joinedAt', 'roleType', 'score']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 14 && newData.child('colorId').isString() && newData.child('colorHex').isString() && newData.child('colorHex').val().matches(/^#[0-9A-Fa-f]{6}$/) && newData.child('joinedAt').isNumber() && (newData.child('roleType').val() === 'PLAYER' || newData.child('roleType').val() === 'GAME_MASTER' || newData.child('roleType').val() === 'SPECTATOR') && newData.child('score').isNumber() && newData.child('score').val() >= 0)"
+          }
+        },
+
+        "presence": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['online', 'lastSeen']) && newData.child('online').isBoolean() && newData.child('lastSeen').isNumber()"
+          }
+        },
+
+        "rounds": {
+          ".read": false,
+          ".write": false,
+
+          "$roundId": {
+            ".read": false,
+            ".write": false,
+
+            "ready": {
+              ".read": "auth != null",
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $roomCode + '/public/phase').val() === 'ROLE_REVEAL'",
+                ".validate": "newData.isBoolean() && newData.val() === true"
+              }
+            },
+
+            "private": {
+              ".read": false,
+              "$uid": {
+                ".read": "auth != null && auth.uid === $uid",
+                ".write": "auth != null && !data.exists() && (root.child('rooms/' + $roomCode + '/public/dealerUid').val() === auth.uid || root.child('rooms/' + $roomCode + '/meta/hostUid').val() === auth.uid)",
+                ".validate": "newData.hasChildren(['role']) && ((newData.child('role').val() === 'IMPOSTER' && !newData.child('word').exists() && !newData.child('salt').exists()) || (newData.child('role').val() === 'SPECTATOR' && !newData.child('word').exists()) || ((newData.child('role').val() === 'ARTIST' || newData.child('role').val() === 'GAME_MASTER') && newData.child('word').isString() && newData.child('word').val().length > 0 && newData.child('word').val().length <= 40 && newData.child('salt').isString()))"
+              }
+            },
+
+            "dealerVault": {
+              ".read": "auth != null && auth.uid === root.child('rooms/' + $roomCode + '/public/dealerUid').val()",
+              ".write": "auth != null && !data.exists() && (auth.uid === root.child('rooms/' + $roomCode + '/public/dealerUid').val() || auth.uid === root.child('rooms/' + $roomCode + '/meta/hostUid').val())",
+              ".validate": "newData.hasChildren(['word', 'salt', 'imposterUids']) && newData.child('word').isString() && newData.child('salt').isString()"
+            },
+
+            "strokes": {
+              ".read": "auth != null",
+              "$turnIndex": {
+                ".write": "auth != null && !data.exists() && root.child('rooms/' + $roomCode + '/public/phase').val() === 'DRAWING' && root.child('rooms/' + $roomCode + '/public/activeTurnIndex').val() + '' === $turnIndex && (auth.uid === root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val() || (root.child('rooms/' + $roomCode + '/players/' + auth.uid).exists() && (now >= root.child('rooms/' + $roomCode + '/public/turnStartedAt').val() + root.child('rooms/' + $roomCode + '/public/handoffMs').val() + root.child('rooms/' + $roomCode + '/settings/turnDurationMs').val() || (root.child('rooms/' + $roomCode + '/presence/' + root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val() + '/online').val() === false && now >= root.child('rooms/' + $roomCode + '/presence/' + root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val() + '/lastSeen').val() + 10000))))",
+
+                "playerUid": {
+                  ".validate": "newData.val() === root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val()"
+                },
+
+                "colorHex": {
+                  ".validate": "newData.isString() && newData.val().matches(/^#[0-9A-Fa-f]{6}$/)"
+                },
+
+                "chunks": {
+                  "$chunkIdx": {
+                    ".write": "auth != null && !data.exists() && root.child('rooms/' + $roomCode + '/public/phase').val() === 'DRAWING' && root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val() === auth.uid && root.child('rooms/' + $roomCode + '/public/activeTurnIndex').val() + '' === $turnIndex && root.child('rooms/' + $roomCode + '/rounds/' + $roundId + '/strokes/' + $turnIndex + '/done').val() !== true && now >= root.child('rooms/' + $roomCode + '/public/turnStartedAt').val() + root.child('rooms/' + $roomCode + '/public/handoffMs').val() - 300 && now <= root.child('rooms/' + $roomCode + '/public/turnStartedAt').val() + root.child('rooms/' + $roomCode + '/public/handoffMs').val() + root.child('rooms/' + $roomCode + '/settings/turnDurationMs').val() + 2000",
+                    ".validate": "$chunkIdx.matches(/^([0-9]|[1-5][0-9])$/) && newData.isString() && newData.val().length > 0 && newData.val().length <= 520 && newData.val().matches(/^(10000|[0-9]{1,4}),(10000|[0-9]{1,4})(;(10000|[0-9]{1,4}),(10000|[0-9]{1,4})){0,39}$/)"
+                  }
+                },
+
+                "done": {
+                  ".write": "auth != null && data.val() !== true && root.child('rooms/' + $roomCode + '/public/phase').val() === 'DRAWING' && root.child('rooms/' + $roomCode + '/public/activeTurnIndex').val() + '' === $turnIndex && (auth.uid === root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val() || (root.child('rooms/' + $roomCode + '/players/' + auth.uid).exists() && (now >= root.child('rooms/' + $roomCode + '/public/turnStartedAt').val() + root.child('rooms/' + $roomCode + '/public/handoffMs').val() + root.child('rooms/' + $roomCode + '/settings/turnDurationMs').val() || (root.child('rooms/' + $roomCode + '/presence/' + root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val() + '/online').val() === false && now >= root.child('rooms/' + $roomCode + '/presence/' + root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val() + '/lastSeen').val() + 10000))))",
+                  ".validate": "newData.isBoolean() && newData.val() === true"
+                },
+
+                "skipped": {
+                  ".write": "auth != null && !data.exists() && root.child('rooms/' + $roomCode + '/public/phase').val() === 'DRAWING' && root.child('rooms/' + $roomCode + '/public/activeTurnIndex').val() + '' === $turnIndex && (auth.uid === root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val() || (root.child('rooms/' + $roomCode + '/players/' + auth.uid).exists() && (now >= root.child('rooms/' + $roomCode + '/public/turnStartedAt').val() + root.child('rooms/' + $roomCode + '/public/handoffMs').val() + root.child('rooms/' + $roomCode + '/settings/turnDurationMs').val() || (root.child('rooms/' + $roomCode + '/presence/' + root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val() + '/online').val() === false && now >= root.child('rooms/' + $roomCode + '/presence/' + root.child('rooms/' + $roomCode + '/public/activeDrawerUid').val() + '/lastSeen').val() + 10000))))",
+                  ".validate": "newData.isBoolean()"
+                }
+              }
+            },
+
+            "voteStatus": {
+              ".read": "auth != null",
+              ".write": "auth != null && !newData.exists() && root.child('rooms/' + $roomCode + '/public/phase').val() === 'TALLYING' && (auth.uid === root.child('rooms/' + $roomCode + '/public/dealerUid').val() || auth.uid === root.child('rooms/' + $roomCode + '/meta/hostUid').val())",
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('rooms/' + $roomCode + '/public/phase').val() === 'VOTING' && root.child('rooms/' + $roomCode + '/players/' + $uid + '/roleType').val() === 'PLAYER'",
+                ".validate": "newData.isBoolean() && newData.val() === true"
+              }
+            },
+
+            "votes": {
+              ".read": "auth != null && (root.child('rooms/' + $roomCode + '/public/phase').val() === 'TALLYING' || root.child('rooms/' + $roomCode + '/public/phase').val() === 'FINAL_GUESS' || root.child('rooms/' + $roomCode + '/public/phase').val() === 'RESULTS')",
+              ".write": "auth != null && !newData.exists() && root.child('rooms/' + $roomCode + '/public/phase').val() === 'TALLYING' && (auth.uid === root.child('rooms/' + $roomCode + '/public/dealerUid').val() || auth.uid === root.child('rooms/' + $roomCode + '/meta/hostUid').val())",
+              "$uid": {
+                ".read": "auth != null && auth.uid === $uid",
+                ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('rooms/' + $roomCode + '/public/phase').val() === 'VOTING' && root.child('rooms/' + $roomCode + '/players/' + $uid + '/roleType').val() === 'PLAYER'",
+                ".validate": "newData.isString() && newData.val() !== auth.uid && root.child('rooms/' + $roomCode + '/players/' + newData.val()).exists() && root.child('rooms/' + $roomCode + '/players/' + newData.val() + '/roleType').val() === 'PLAYER'"
+              }
+            },
+
+            "tally": {
+              ".read": "auth != null && (root.child('rooms/' + $roomCode + '/public/phase').val() === 'FINAL_GUESS' || root.child('rooms/' + $roomCode + '/public/phase').val() === 'RESULTS')",
+              ".write": "auth != null && !data.exists() && root.child('rooms/' + $roomCode + '/public/phase').val() === 'TALLYING' && (auth.uid === root.child('rooms/' + $roomCode + '/public/dealerUid').val() || auth.uid === root.child('rooms/' + $roomCode + '/meta/hostUid').val())",
+              ".validate": "newData.hasChildren(['isTie', 'imposterCaught', 'imposterUids', 'counts']) && newData.child('isTie').isBoolean() && newData.child('imposterCaught').isBoolean()"
+            },
+
+            "finalGuess": {
+              ".read": "auth != null && (root.child('rooms/' + $roomCode + '/public/phase').val() === 'FINAL_GUESS' || root.child('rooms/' + $roomCode + '/public/phase').val() === 'RESULTS')",
+              ".write": "auth != null && !data.exists() && root.child('rooms/' + $roomCode + '/public/phase').val() === 'FINAL_GUESS' && root.child('rooms/' + $roomCode + '/rounds/' + $roundId + '/tally/imposterUids/' + auth.uid).val() === true && now <= root.child('rooms/' + $roomCode + '/public/guessDeadline').val() + 2000",
+              ".validate": "newData.hasChildren(['text', 'submittedAt', 'submittedByUid']) && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 40 && newData.child('submittedByUid').val() === auth.uid && newData.child('submittedAt').val() === now"
+            },
+
+            "reveal": {
+              ".read": "auth != null && root.child('rooms/' + $roomCode + '/public/phase').val() === 'RESULTS'",
+              ".write": "auth != null && !data.exists() && (auth.uid === root.child('rooms/' + $roomCode + '/public/dealerUid').val() || auth.uid === root.child('rooms/' + $roomCode + '/meta/hostUid').val() || root.child('rooms/' + $roomCode + '/rounds/' + $roundId + '/private/' + auth.uid + '/role').val() === 'ARTIST') && (root.child('rooms/' + $roomCode + '/public/phase').val() === 'TALLYING' || (root.child('rooms/' + $roomCode + '/public/phase').val() === 'FINAL_GUESS' && (root.child('rooms/' + $roomCode + '/rounds/' + $roundId + '/finalGuess').exists() || now >= root.child('rooms/' + $roomCode + '/public/guessDeadline').val())))",
+              ".validate": "newData.hasChildren(['word', 'salt', 'outcome']) && newData.child('word').isString() && newData.child('word').val().length > 0 && newData.child('word').val().length <= 40 && newData.child('salt').isString() && (newData.child('outcome').val() === 'ARTISTS_WIN' || newData.child('outcome').val() === 'IMPOSTER_STOLE_WIN' || newData.child('outcome').val() === 'IMPOSTER_ESCAPED')"
+            }
+          }
+        }
+      }
+    }
+  }
+}

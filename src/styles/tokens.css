@@ -1,0 +1,17 @@
+:root {
+  --bg-canvas-shell: #F5F4EF;
+  --surface-card: #FFFFFF;
+  --surface-muted: #EAE8E0;
+  --ink-primary: #141413;
+  --ink-secondary: #5E5C54;
+  --border-subtle: #D6D3C9;
+  --border-strong: #141413;
+  --status-safe: #15803D;
+  --status-warn: #D97706;
+  --status-danger: #DC2626;
+  --status-accent: #1D4ED8;
+
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
