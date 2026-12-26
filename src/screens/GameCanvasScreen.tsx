@@ -38,6 +38,7 @@ interface GameCanvasScreenProps {
   onToggleHaptics: () => void;
   onVibrate: (pattern: number | number[]) => void;
   onReturnToLobby: () => Promise<void>;
+  onTransferHost: (newHostUid: string) => Promise<void>;
   onCloseRoom: () => Promise<void>;
 }
 
@@ -55,6 +56,7 @@ export function GameCanvasScreen({
   onToggleHaptics,
   onVibrate,
   onReturnToLobby,
+  onTransferHost,
   onCloseRoom,
 }: GameCanvasScreenProps) {
   const [showPeekModal, setShowPeekModal] = useState(false);
@@ -157,6 +159,9 @@ export function GameCanvasScreen({
             </button>
             <HostExitControl
               isHost={isHost}
+              players={players}
+              myUid={myUid}
+              onTransferHost={onTransferHost}
               onReturnToLobby={onReturnToLobby}
               onCloseRoom={onCloseRoom}
             />

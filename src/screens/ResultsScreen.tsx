@@ -28,6 +28,7 @@ interface ResultsScreenProps {
   strokes: Stroke[];
   myUid: string;
   onPlayAgain: () => Promise<void>;
+  onTransferHost: (newHostUid: string) => Promise<void>;
   onCloseRoom: () => Promise<void>;
 }
 
@@ -43,6 +44,7 @@ export function ResultsScreen({
   strokes,
   myUid,
   onPlayAgain,
+  onTransferHost,
   onCloseRoom,
 }: ResultsScreenProps) {
   const [commitmentValid, setCommitmentValid] = useState<boolean | null>(null);
@@ -124,6 +126,9 @@ export function ResultsScreen({
           </div>
           <HostExitControl
             isHost={isHost}
+            players={players}
+            myUid={myUid}
+            onTransferHost={onTransferHost}
             onReturnToLobby={onPlayAgain}
             onCloseRoom={onCloseRoom}
           />

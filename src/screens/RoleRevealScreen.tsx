@@ -15,6 +15,7 @@ interface RoleRevealScreenProps {
   onMarkReady: () => Promise<void>;
   onBeginDrawing: () => Promise<void>;
   onReturnToLobby: () => Promise<void>;
+  onTransferHost: (newHostUid: string) => Promise<void>;
   onCloseRoom: () => Promise<void>;
 }
 
@@ -28,6 +29,7 @@ export function RoleRevealScreen({
   onMarkReady,
   onBeginDrawing,
   onReturnToLobby,
+  onTransferHost,
   onCloseRoom,
 }: RoleRevealScreenProps) {
   const [hasPeeked, setHasPeeked] = useState(false);
@@ -89,6 +91,9 @@ export function RoleRevealScreen({
             </span>
             <HostExitControl
               isHost={myUid === meta.hostUid}
+              players={players}
+              myUid={myUid}
+              onTransferHost={onTransferHost}
               onReturnToLobby={onReturnToLobby}
               onCloseRoom={onCloseRoom}
             />

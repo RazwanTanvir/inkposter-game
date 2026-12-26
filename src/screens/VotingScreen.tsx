@@ -17,6 +17,7 @@ interface VotingScreenProps {
   onSubmitVote: (targetUid: string) => Promise<void>;
   onForceTally: () => Promise<void>;
   onReturnToLobby: () => Promise<void>;
+  onTransferHost: (newHostUid: string) => Promise<void>;
   onCloseRoom: () => Promise<void>;
 }
 
@@ -31,6 +32,7 @@ export function VotingScreen({
   onSubmitVote,
   onForceTally,
   onReturnToLobby,
+  onTransferHost,
   onCloseRoom,
 }: VotingScreenProps) {
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
@@ -76,6 +78,9 @@ export function VotingScreen({
           </span>
           <HostExitControl
             isHost={myUid === meta.hostUid}
+            players={players}
+            myUid={myUid}
+            onTransferHost={onTransferHost}
             onReturnToLobby={onReturnToLobby}
             onCloseRoom={onCloseRoom}
           />

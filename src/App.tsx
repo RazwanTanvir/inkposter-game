@@ -19,6 +19,7 @@ import {
   submitVote,
   switchPlayerColor,
   toggleRoomLock,
+  transferHost,
   updateRoomSettings,
 } from './engine/roomService';
 import type { Player, RoomPublic, RoomSettings } from './engine/types';
@@ -334,6 +335,9 @@ export function App() {
   const handleReturnToLobby = () =>
     playAgain(meta.roomCode, players, pub.dealerUid, settings.mode, meta.hostUid);
 
+  const handleTransferHost = (newHostUid: string) =>
+    transferHost(meta.roomCode, meta.hostUid, newHostUid, pub.phase, settings.mode);
+
   const handleCloseRoom = async () => {
     await closeRoom(meta.roomCode);
     try {
@@ -389,6 +393,7 @@ export function App() {
         onUpdateSettings={(next: RoomSettings) => updateRoomSettings(meta.roomCode, next)}
         onToggleLock={(locked: boolean) => toggleRoomLock(meta.roomCode, locked)}
         onKickPlayer={(targetUid, colorId) => kickPlayer(meta.roomCode, targetUid, colorId)}
+        onTransferHost={handleTransferHost}
         onSwitchColor={(oldId, newId) => switchPlayerColor(meta.roomCode, uid, oldId, newId)}
         onStartRound={async (customCategory, customWord) => {
           setBusy(true);
@@ -429,6 +434,7 @@ export function App() {
         onMarkReady={() => markPlayerReady(meta.roomCode, pub.roundId, uid)}
         onBeginDrawing={() => beginDrawingPhase(meta.roomCode)}
         onReturnToLobby={handleReturnToLobby}
+        onTransferHost={handleTransferHost}
         onCloseRoom={handleCloseRoom}
       />
     );
@@ -450,6 +456,7 @@ export function App() {
         onToggleHaptics={toggleHaptics}
         onVibrate={vibrate}
         onReturnToLobby={handleReturnToLobby}
+        onTransferHost={handleTransferHost}
         onCloseRoom={handleCloseRoom}
       />
     );
@@ -468,6 +475,7 @@ export function App() {
         onSubmitVote={(targetUid) => submitVote(meta.roomCode, pub.roundId, uid, targetUid)}
         onForceTally={() => lockVotingToTally(meta.roomCode)}
         onReturnToLobby={handleReturnToLobby}
+        onTransferHost={handleTransferHost}
         onCloseRoom={handleCloseRoom}
       />
     );
@@ -495,6 +503,7 @@ export function App() {
         isHost={meta.hostUid === uid}
         onSubmitGuess={(text) => submitFinalGuess(meta.roomCode, pub.roundId, uid, text)}
         onReturnToLobby={handleReturnToLobby}
+        onTransferHost={handleTransferHost}
         onCloseRoom={handleCloseRoom}
       />
     );
@@ -513,6 +522,7 @@ export function App() {
       strokes={strokes}
       myUid={uid}
       onPlayAgain={handleReturnToLobby}
+      onTransferHost={handleTransferHost}
       onCloseRoom={handleCloseRoom}
     />
   );

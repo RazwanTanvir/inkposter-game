@@ -17,6 +17,7 @@ import { getServerNow } from '../lib/serverTime';
 import type {
   DealerVault,
   GameMode,
+  GamePhase,
   Player,
   PrivateRole,
   RoomMeta,
@@ -239,6 +240,27 @@ export async function closeRoom(roomCode: string): Promise<void> {
     closed: true,
     locked: true,
   });
+}
+
+export async function transferHost(
+  roomCode: string,
+  currentHostUid: string,
+  newHostUid: string,
+  phase: GamePhase,
+  mode: GameMode,
+): Promise<void> {
+  if (currentHostUid === newHostUid) return;
+  const updates: Record<string, unknown> = {
+    [`rooms/${roomCode}/meta/hostUid`]: newHostUid,
+  };
+  if (phase === 'LOBBY') {
+    updates[`rooms/${roomCode}/public/dealerUid`] = newHostUid;
+    if (mode === 'GAME_MASTER') {
+      updates[`rooms/${roomCode}/players/${currentHostUid}/roleType`] = 'PLAYER';
+      updates[`rooms/${roomCode}/players/${newHostUid}/roleType`] = 'GAME_MASTER';
+    }
+  }
+  await update(ref(db), updates);
 }
 
 export async function kickPlayer(

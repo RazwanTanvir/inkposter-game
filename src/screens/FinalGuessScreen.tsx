@@ -23,6 +23,7 @@ interface FinalGuessScreenProps {
   isHost: boolean;
   onSubmitGuess: (text: string) => Promise<void>;
   onReturnToLobby: () => Promise<void>;
+  onTransferHost: (newHostUid: string) => Promise<void>;
   onCloseRoom: () => Promise<void>;
 }
 
@@ -37,6 +38,7 @@ export function FinalGuessScreen({
   isHost,
   onSubmitGuess,
   onReturnToLobby,
+  onTransferHost,
   onCloseRoom,
 }: FinalGuessScreenProps) {
   const [guess, setGuess] = useState('');
@@ -88,6 +90,9 @@ export function FinalGuessScreen({
           </div>
           <HostExitControl
             isHost={isHost}
+            players={players}
+            myUid={myUid}
+            onTransferHost={onTransferHost}
             onReturnToLobby={onReturnToLobby}
             onCloseRoom={onCloseRoom}
           />

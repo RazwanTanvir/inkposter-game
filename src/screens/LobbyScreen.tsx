@@ -29,6 +29,7 @@ interface LobbyScreenProps {
   onUpdateSettings: (next: RoomSettings) => Promise<void>;
   onToggleLock: (locked: boolean) => Promise<void>;
   onKickPlayer: (targetUid: string, colorId: string) => Promise<void>;
+  onTransferHost: (newHostUid: string) => Promise<void>;
   onSwitchColor: (oldColorId: string, newColorId: string) => Promise<void>;
   onStartRound: (customCategory?: string, customWord?: string) => Promise<void>;
   onCloseRoom: () => Promise<void>;
@@ -47,6 +48,7 @@ export function LobbyScreen({
   onUpdateSettings,
   onToggleLock,
   onKickPlayer,
+  onTransferHost,
   onSwitchColor,
   onStartRound,
   onCloseRoom,
@@ -56,6 +58,7 @@ export function LobbyScreen({
   const [showColorEdit, setShowColorEdit] = useState(false);
   const [customCategory, setCustomCategory] = useState('');
   const [customWord, setCustomWord] = useState('');
+  const [confirmHostUid, setConfirmHostUid] = useState<string | null>(null);
 
   const isHost = meta.hostUid === myUid;
   const shareUrl = getRoomShareUrl(meta.roomCode);
@@ -124,7 +127,14 @@ export function LobbyScreen({
             </button>
           )}
           {isHost ? (
-            <HostExitControl isHost inLobby onCloseRoom={onCloseRoom} />
+            <HostExitControl
+              isHost
+              inLobby
+              players={players}
+              myUid={myUid}
+              onTransferHost={onTransferHost}
+              onCloseRoom={onCloseRoom}
+            />
           ) : (
             <button
               type="button"
@@ -255,14 +265,37 @@ export function LobbyScreen({
                 </div>
 
                 {isHost && !isSelf && (
-                  <button
-                    type="button"
-                    onClick={() => void onKickPlayer(uid, p.colorId)}
-                    className="rounded-lg border border-[#DC2626] bg-[#FFFFFF] p-1.5 text-[#DC2626] cursor-pointer"
-                    title={`Remove ${p.name}`}
-                  >
-                    <UserMinus className="h-4 w-4" />
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (confirmHostUid === uid) {
+                          setConfirmHostUid(null);
+                          void onTransferHost(uid);
+                        } else {
+                          setConfirmHostUid(uid);
+                        }
+                      }}
+                      className={[
+                        'inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold cursor-pointer',
+                        confirmHostUid === uid
+                          ? 'border-[#141413] bg-[#D97706] text-white'
+                          : 'border-[#D97706] bg-[#FFFFFF] text-[#92400E]',
+                      ].join(' ')}
+                      title={`Make ${p.name} host`}
+                    >
+                      <Crown className="h-3.5 w-3.5" />
+                      <span>{confirmHostUid === uid ? 'Confirm?' : 'Host'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void onKickPlayer(uid, p.colorId)}
+                      className="rounded-lg border border-[#DC2626] bg-[#FFFFFF] p-1.5 text-[#DC2626] cursor-pointer"
+                      title={`Remove ${p.name}`}
+                    >
+                      <UserMinus className="h-4 w-4" />
+                    </button>
+                  </div>
                 )}
               </div>
             );

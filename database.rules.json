@@ -23,7 +23,7 @@
         "meta": {
           ".read": "auth != null",
           ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() === auth.uid && newData.child('createdAt').val() === now && newData.child('roomCode').val() === $roomCode) || (data.exists() && (data.child('hostUid').val() === auth.uid || (root.child('rooms/' + $roomCode + '/presence/' + data.child('hostUid').val() + '/online').val() === false && now >= root.child('rooms/' + $roomCode + '/presence/' + data.child('hostUid').val() + '/lastSeen').val() + 15000 && root.child('rooms/' + $roomCode + '/players/' + auth.uid).exists() && newData.child('hostUid').val() === auth.uid))))",
-          ".validate": "newData.hasChildren(['roomCode', 'hostUid', 'createdAt', 'locked']) && newData.child('roomCode').val() === $roomCode && newData.child('hostUid').isString() && newData.child('createdAt').isNumber() && newData.child('locked').isBoolean() && (!newData.child('closed').exists() || newData.child('closed').isBoolean())"
+          ".validate": "newData.hasChildren(['roomCode', 'hostUid', 'createdAt', 'locked']) && newData.child('roomCode').val() === $roomCode && newData.child('hostUid').isString() && (!data.exists() || root.child('rooms/' + $roomCode + '/players/' + newData.child('hostUid').val()).exists()) && newData.child('createdAt').isNumber() && newData.child('locked').isBoolean() && (!newData.child('closed').exists() || newData.child('closed').isBoolean())"
         },
 
         "settings": {

@@ -401,4 +401,28 @@ describe('RTDB Anti-Cheat Security Rules', () => {
     // Host can close the room
     await assertSucceeds(update(ref(alexDb, 'rooms/X7K9/meta'), { closed: true, locked: true }));
   });
+
+  it('enforces safe host transfer to existing players only', async () => {
+    await seedDrawingRoom();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await set(ref(ctx.database(), 'rooms/X7K9/public/phase'), 'LOBBY');
+    });
+
+    const alexDb = testEnv.authenticatedContext('alex').database();
+    const samDb = testEnv.authenticatedContext('sam').database();
+
+    // Non-host cannot transfer host
+    await assertFails(set(ref(samDb, 'rooms/X7K9/meta/hostUid'), 'sam'));
+
+    // Host cannot transfer host to a non-existent UID
+    await assertFails(set(ref(alexDb, 'rooms/X7K9/meta/hostUid'), 'ghost_uid'));
+
+    // Host CAN transfer host (and dealerUid in LOBBY) to existing player Maya
+    await assertSucceeds(
+      update(ref(alexDb), {
+        'rooms/X7K9/meta/hostUid': 'maya',
+        'rooms/X7K9/public/dealerUid': 'maya',
+      }),
+    );
+  });
 });
