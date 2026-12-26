@@ -6,6 +6,7 @@ import {
   query,
   ref,
   serverTimestamp,
+  set,
   update,
 } from 'firebase/database';
 import { db } from '../lib/firebase';
@@ -153,6 +154,10 @@ export async function joinRoom(
   const players = (playersSnap.val() ?? {}) as Record<string, Player>;
   const existing = players[uid];
 
+  if (meta.closed) {
+    throw new Error('This room has been closed by the host.');
+  }
+
   if (existing) {
     // Rejoin existing seat seamlessly
     await update(ref(db), {
@@ -227,6 +232,13 @@ export async function updateRoomSettings(
 
 export async function toggleRoomLock(roomCode: string, locked: boolean): Promise<void> {
   await update(ref(db, `rooms/${roomCode}/meta`), { locked });
+}
+
+export async function closeRoom(roomCode: string): Promise<void> {
+  await update(ref(db, `rooms/${roomCode}/meta`), {
+    closed: true,
+    locked: true,
+  });
 }
 
 export async function kickPlayer(
@@ -379,14 +391,18 @@ export async function resolveTally(
     isTie,
     imposterCaught,
     imposterUids: vault.imposterUids,
-    counts,
+    counts: Object.keys(counts).length > 0 ? counts : { _none: 0 },
   };
 
   if (imposterCaught) {
+    const guessDurationMs = settings.turnDurationMs === 0 ? 0 : 30000;
     await update(ref(db), {
       [`rooms/${roomCode}/rounds/${roundId}/tally`]: tally,
       [`rooms/${roomCode}/public/phase`]: 'FINAL_GUESS',
-      [`rooms/${roomCode}/public/guessDeadline`]: getServerNow() + 20000,
+      [`rooms/${roomCode}/public/guessStartedAt`]: serverTimestamp(),
+      [`rooms/${roomCode}/public/guessDurationMs`]: guessDurationMs,
+      [`rooms/${roomCode}/public/guessDeadline`]:
+        guessDurationMs === 0 ? null : getServerNow() + guessDurationMs,
     });
     return;
   }
@@ -421,12 +437,10 @@ export async function submitFinalGuess(
 ): Promise<void> {
   const cleaned = guessText.trim().slice(0, 40);
   if (!cleaned) throw new Error('Enter a guess first.');
-  await update(ref(db), {
-    [`rooms/${roomCode}/rounds/${roundId}/finalGuess`]: {
-      text: cleaned,
-      submittedAt: serverTimestamp(),
-      submittedByUid: uid,
-    },
+  await set(ref(db, `rooms/${roomCode}/rounds/${roundId}/finalGuess`), {
+    text: cleaned,
+    submittedAt: serverTimestamp(),
+    submittedByUid: uid,
   });
 }
 
@@ -453,7 +467,9 @@ export async function finalizeResults(
     }
   }
 
-  if (!word || !salt) return;
+  if (!word || !salt) {
+    throw new Error('Missing word credentials to finalize round.');
+  }
 
   const guessMatched = guessText ? isGuessCorrect(guessText, word, aliases) : false;
   const outcome: RoundOutcome = guessMatched ? 'IMPOSTER_STOLE_WIN' : 'ARTISTS_WIN';
@@ -507,6 +523,8 @@ export async function playAgain(
     [`rooms/${roomCode}/public/activeDrawerUid`]: null,
     [`rooms/${roomCode}/public/turnStartedAt`]: null,
     [`rooms/${roomCode}/public/voteStartedAt`]: null,
+    [`rooms/${roomCode}/public/guessStartedAt`]: null,
+    [`rooms/${roomCode}/public/guessDurationMs`]: null,
     [`rooms/${roomCode}/public/guessDeadline`]: null,
     [`rooms/${roomCode}/public/revoteCount`]: 0,
   };

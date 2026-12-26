@@ -26,6 +26,7 @@ export interface RoomMeta {
   createdAt: number;
   expiresAt: number;
   locked: boolean;
+  closed?: boolean;
 }
 
 export interface RoomSettings {
@@ -52,6 +53,8 @@ export interface RoomPublic {
   handoffMs: number;
   turnStartedAt: number | null;
   voteStartedAt?: number | null;
+  guessStartedAt?: number | null;
+  guessDurationMs?: number;
   guessDeadline: number | null;
   revoteCount?: number;
   takenColors: Record<string, string>;

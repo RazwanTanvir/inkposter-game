@@ -323,4 +323,82 @@ describe('RTDB Anti-Cheat Security Rules', () => {
     // Host (Alex) CAN skip an AFK drawer when timer is unlimited
     await assertSucceeds(set(ref(alexDb, 'rooms/X7K9/rounds/1/strokes/1/done'), true));
   });
+
+  it('allows imposter finalGuess with server-set guessStartedAt and with unlimited guessDurationMs: 0', async () => {
+    await seedDrawingRoom();
+    const now = Date.now();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await update(ref(ctx.database()), {
+        'rooms/X7K9/public/phase': 'FINAL_GUESS',
+        'rooms/X7K9/public/guessStartedAt': now - 5000,
+        'rooms/X7K9/public/guessDurationMs': 30000,
+        'rooms/X7K9/public/guessDeadline': null,
+        'rooms/X7K9/rounds/1/tally': {
+          accusedUid: 'sam',
+          isTie: false,
+          imposterCaught: true,
+          imposterUids: { sam: true },
+          counts: { sam: 2, maya: 1 },
+        },
+      });
+    });
+
+    const samDb = testEnv.authenticatedContext('sam').database();
+    await assertSucceeds(
+      set(ref(samDb, 'rooms/X7K9/rounds/1/finalGuess'), {
+        text: 'Giraffe',
+        submittedAt: serverTimestamp(),
+        submittedByUid: 'sam',
+      }),
+    );
+
+    // Unlimited guess time case (guessDurationMs: 0)
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await update(ref(ctx.database()), {
+        'rooms/X7K9/public/guessDurationMs': 0,
+        'rooms/X7K9/public/guessStartedAt': now - 120000,
+        'rooms/X7K9/rounds/1/finalGuess': null,
+      });
+    });
+
+    await assertSucceeds(
+      set(ref(samDb, 'rooms/X7K9/rounds/1/finalGuess'), {
+        text: 'Giraffe',
+        submittedAt: serverTimestamp(),
+        submittedByUid: 'sam',
+      }),
+    );
+  });
+
+  it('allows host to close room and return players (including spectators) to lobby mid-round', async () => {
+    await seedDrawingRoom();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await set(ref(ctx.database(), 'rooms/X7K9/players/maya/roleType'), 'SPECTATOR');
+    });
+
+    const alexDb = testEnv.authenticatedContext('alex').database();
+    const samDb = testEnv.authenticatedContext('sam').database();
+
+    // Non-host cannot close room
+    await assertFails(update(ref(samDb, 'rooms/X7K9/meta'), { closed: true, locked: true }));
+
+    // Host can return everyone to lobby mid-round and promote spectator to PLAYER
+    await assertSucceeds(
+      update(ref(alexDb), {
+        'rooms/X7K9/public/phase': 'LOBBY',
+        'rooms/X7K9/public/dealerUid': 'maya',
+        'rooms/X7K9/public/category': null,
+        'rooms/X7K9/public/wordCommitment': null,
+        'rooms/X7K9/public/activeDrawerUid': null,
+        'rooms/X7K9/public/turnStartedAt': null,
+        'rooms/X7K9/public/guessStartedAt': null,
+        'rooms/X7K9/public/guessDurationMs': null,
+        'rooms/X7K9/public/guessDeadline': null,
+        'rooms/X7K9/players/maya/roleType': 'PLAYER',
+      }),
+    );
+
+    // Host can close the room
+    await assertSucceeds(update(ref(alexDb, 'rooms/X7K9/meta'), { closed: true, locked: true }));
+  });
 });

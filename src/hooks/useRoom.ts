@@ -248,7 +248,7 @@ export function useRoom(roomCode: string | null, uid: string | null): UseRoomRes
         });
       }
 
-      // 5. Final Guess phase: finalize as soon as imposter submits guess or 20s deadline passes
+      // 5. Final Guess phase: finalize as soon as imposter submits guess or deadline passes
       if (
         pub.phase === 'FINAL_GUESS' &&
         round.tally &&
@@ -256,11 +256,17 @@ export function useRoom(roomCode: string | null, uid: string | null): UseRoomRes
         !resultsLockRef.current
       ) {
         const hasGuess = Boolean(round.finalGuess?.text);
-        const deadlinePassed = Boolean(pub.guessDeadline && now >= pub.guessDeadline + 400);
+        const guessDur = pub.guessDurationMs ?? 20000;
+        const guessDeadlineMs =
+          guessDur === 0
+            ? null
+            : pub.guessStartedAt
+              ? pub.guessStartedAt + guessDur
+              : pub.guessDeadline;
+        const deadlinePassed = Boolean(guessDeadlineMs && now >= guessDeadlineMs + 400);
         const canFinalize =
           uid === pub.dealerUid ||
-          uid === meta.hostUid ||
-          privateRole?.role === 'ARTIST';
+          Boolean(privateRole?.word && privateRole?.salt);
 
         if (canFinalize && (hasGuess || deadlinePassed)) {
           resultsLockRef.current = true;

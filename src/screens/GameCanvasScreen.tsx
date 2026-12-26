@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { CountdownBar } from '../components/CountdownBar';
 import { DrawingCanvas } from '../components/DrawingCanvas';
+import { HostExitControl } from '../components/HostExitControl';
 import { RolePeekCard } from '../components/RolePeekCard';
 import { TurnOrderStrip } from '../components/TurnOrderStrip';
 import { advanceTurn } from '../engine/roomService';
@@ -36,6 +37,8 @@ interface GameCanvasScreenProps {
   hapticsMuted: boolean;
   onToggleHaptics: () => void;
   onVibrate: (pattern: number | number[]) => void;
+  onReturnToLobby: () => Promise<void>;
+  onCloseRoom: () => Promise<void>;
 }
 
 export function GameCanvasScreen({
@@ -51,6 +54,8 @@ export function GameCanvasScreen({
   hapticsMuted,
   onToggleHaptics,
   onVibrate,
+  onReturnToLobby,
+  onCloseRoom,
 }: GameCanvasScreenProps) {
   const [showPeekModal, setShowPeekModal] = useState(false);
   const [inHandoff, setInHandoff] = useState(false);
@@ -150,6 +155,11 @@ export function GameCanvasScreen({
               <Eye className="h-4 w-4" />
               <span>Word</span>
             </button>
+            <HostExitControl
+              isHost={isHost}
+              onReturnToLobby={onReturnToLobby}
+              onCloseRoom={onCloseRoom}
+            />
           </div>
         </header>
 

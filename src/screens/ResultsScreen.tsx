@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Download, RotateCcw, ShieldAlert, ShieldCheck, Trophy } from 'lucide-react';
 import { DrawingCanvas } from '../components/DrawingCanvas';
+import { HostExitControl } from '../components/HostExitControl';
 import { StrokeReplayPanel } from '../components/StrokeReplayPanel';
 import { verifyWordCommitment } from '../lib/crypto';
 import { getMonogram } from '../lib/palette';
@@ -27,6 +28,7 @@ interface ResultsScreenProps {
   strokes: Stroke[];
   myUid: string;
   onPlayAgain: () => Promise<void>;
+  onCloseRoom: () => Promise<void>;
 }
 
 export function ResultsScreen({
@@ -41,6 +43,7 @@ export function ResultsScreen({
   strokes,
   myUid,
   onPlayAgain,
+  onCloseRoom,
 }: ResultsScreenProps) {
   const [commitmentValid, setCommitmentValid] = useState<boolean | null>(null);
   const [highlightPlayerUid, setHighlightPlayerUid] = useState<string | null>(null);
@@ -112,10 +115,19 @@ export function ResultsScreen({
         className="ink-card p-4 text-white"
         style={{ backgroundColor: bannerConfig.bg }}
       >
-        <span className="text-xs font-bold uppercase tracking-wider text-white/85">
-          Round {pub.roundId} Complete
-        </span>
-        <h1 className="font-display text-2xl font-bold mt-0.5">{bannerConfig.title}</h1>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-white/85">
+              Round {pub.roundId} Complete
+            </span>
+            <h1 className="font-display text-2xl font-bold mt-0.5">{bannerConfig.title}</h1>
+          </div>
+          <HostExitControl
+            isHost={isHost}
+            onReturnToLobby={onPlayAgain}
+            onCloseRoom={onCloseRoom}
+          />
+        </div>
         <p className="text-xs font-medium text-white/95 mt-1">{bannerConfig.sub}</p>
       </header>
 

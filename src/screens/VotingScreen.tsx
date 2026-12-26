@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Lock, Vote } from 'lucide-react';
 import { DrawingCanvas } from '../components/DrawingCanvas';
+import { HostExitControl } from '../components/HostExitControl';
 import { StrokeReplayPanel } from '../components/StrokeReplayPanel';
 import { getMonogram } from '../lib/palette';
 import type { Player, RoomMeta, RoomPublic, Stroke } from '../engine/types';
@@ -15,6 +16,8 @@ interface VotingScreenProps {
   myUid: string;
   onSubmitVote: (targetUid: string) => Promise<void>;
   onForceTally: () => Promise<void>;
+  onReturnToLobby: () => Promise<void>;
+  onCloseRoom: () => Promise<void>;
 }
 
 export function VotingScreen({
@@ -27,6 +30,8 @@ export function VotingScreen({
   myUid,
   onSubmitVote,
   onForceTally,
+  onReturnToLobby,
+  onCloseRoom,
 }: VotingScreenProps) {
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -65,9 +70,16 @@ export function VotingScreen({
             {pub.revoteCount ? 'Tie-Breaker Vote' : 'Spot the Imposter'}
           </h1>
         </div>
-        <span className="rounded-lg border-2 border-[#141413] bg-[#FFFFFF] px-3 py-1 font-mono-tabular text-xs font-bold text-[#141413]">
-          {votedCount}/{votingPlayers.length} Voted
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-lg border-2 border-[#141413] bg-[#FFFFFF] px-3 py-1 font-mono-tabular text-xs font-bold text-[#141413]">
+            {votedCount}/{votingPlayers.length} Voted
+          </span>
+          <HostExitControl
+            isHost={myUid === meta.hostUid}
+            onReturnToLobby={onReturnToLobby}
+            onCloseRoom={onCloseRoom}
+          />
+        </div>
       </header>
 
       {/* Finished artwork + deduction tools */}

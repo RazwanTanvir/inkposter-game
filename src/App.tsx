@@ -8,6 +8,7 @@ import { initServerTimeSync } from './lib/serverTime';
 import { sparkClientDealer } from './engine/dealerAdapter';
 import {
   beginDrawingPhase,
+  closeRoom,
   createRoom,
   joinRoom,
   kickPlayer,
@@ -330,6 +331,50 @@ export function App() {
 
   const { meta, pub, settings, players, presence, round, privateRole, strokes } = room;
 
+  const handleReturnToLobby = () =>
+    playAgain(meta.roomCode, players, pub.dealerUid, settings.mode, meta.hostUid);
+
+  const handleCloseRoom = async () => {
+    await closeRoom(meta.roomCode);
+    try {
+      localStorage.removeItem(STORAGE_LAST_ROOM_KEY);
+      setLastRoomCode(null);
+    } catch {
+      // Ignore
+    }
+    navigateHome();
+  };
+
+  if (meta.closed) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md items-center justify-center px-4">
+        <div className="ink-card w-full p-6 space-y-4 text-center">
+          <h1 className="font-display text-xl font-bold text-[#141413]">
+            Room {meta.roomCode} Closed
+          </h1>
+          <p className="text-sm text-[#5E5C54]">
+            The host ended the game.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              try {
+                localStorage.removeItem(STORAGE_LAST_ROOM_KEY);
+                setLastRoomCode(null);
+              } catch {
+                // Ignore
+              }
+              navigateHome();
+            }}
+            className="ink-btn w-full bg-[#141413] py-3 text-sm text-[#FFFFFF]"
+          >
+            Back to Home
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   if (pub.phase === 'LOBBY') {
     return (
       <LobbyScreen
@@ -366,6 +411,7 @@ export function App() {
             setBusy(false);
           }
         }}
+        onCloseRoom={handleCloseRoom}
         onLeaveRoom={navigateHome}
       />
     );
@@ -382,6 +428,8 @@ export function App() {
         myUid={uid}
         onMarkReady={() => markPlayerReady(meta.roomCode, pub.roundId, uid)}
         onBeginDrawing={() => beginDrawingPhase(meta.roomCode)}
+        onReturnToLobby={handleReturnToLobby}
+        onCloseRoom={handleCloseRoom}
       />
     );
   }
@@ -401,6 +449,8 @@ export function App() {
         hapticsMuted={hapticsMuted}
         onToggleHaptics={toggleHaptics}
         onVibrate={vibrate}
+        onReturnToLobby={handleReturnToLobby}
+        onCloseRoom={handleCloseRoom}
       />
     );
   }
@@ -417,11 +467,22 @@ export function App() {
         myUid={uid}
         onSubmitVote={(targetUid) => submitVote(meta.roomCode, pub.roundId, uid, targetUid)}
         onForceTally={() => lockVotingToTally(meta.roomCode)}
+        onReturnToLobby={handleReturnToLobby}
+        onCloseRoom={handleCloseRoom}
       />
     );
   }
 
-  if (pub.phase === 'FINAL_GUESS' && round.tally) {
+  if (pub.phase === 'FINAL_GUESS') {
+    if (!round.tally) {
+      return (
+        <main className="mx-auto flex min-h-dvh max-w-md items-center justify-center px-4">
+          <div className="ink-card px-6 py-4 font-display text-sm font-bold text-[#141413]">
+            Tallying votes…
+          </div>
+        </main>
+      );
+    }
     return (
       <FinalGuessScreen
         roomCode={meta.roomCode}
@@ -431,7 +492,10 @@ export function App() {
         finalGuess={round.finalGuess}
         strokes={strokes}
         myUid={uid}
+        isHost={meta.hostUid === uid}
         onSubmitGuess={(text) => submitFinalGuess(meta.roomCode, pub.roundId, uid, text)}
+        onReturnToLobby={handleReturnToLobby}
+        onCloseRoom={handleCloseRoom}
       />
     );
   }
@@ -448,9 +512,8 @@ export function App() {
       reveal={round.reveal}
       strokes={strokes}
       myUid={uid}
-      onPlayAgain={() =>
-        playAgain(meta.roomCode, players, pub.dealerUid, settings.mode, meta.hostUid)
-      }
+      onPlayAgain={handleReturnToLobby}
+      onCloseRoom={handleCloseRoom}
     />
   );
 }

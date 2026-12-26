@@ -11,6 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 import { InkPicker } from '../components/InkPicker';
+import { HostExitControl } from '../components/HostExitControl';
 import { getMonogram } from '../lib/palette';
 import { getRoomShareUrl } from '../lib/roomUrl';
 import { WORD_CATEGORIES, type CategoryFilter } from '../lib/wordBank';
@@ -30,6 +31,7 @@ interface LobbyScreenProps {
   onKickPlayer: (targetUid: string, colorId: string) => Promise<void>;
   onSwitchColor: (oldColorId: string, newColorId: string) => Promise<void>;
   onStartRound: (customCategory?: string, customWord?: string) => Promise<void>;
+  onCloseRoom: () => Promise<void>;
   onLeaveRoom: () => void;
 }
 
@@ -47,6 +49,7 @@ export function LobbyScreen({
   onKickPlayer,
   onSwitchColor,
   onStartRound,
+  onCloseRoom,
   onLeaveRoom,
 }: LobbyScreenProps) {
   const [copied, setCopied] = useState(false);
@@ -120,13 +123,17 @@ export function LobbyScreen({
               {meta.locked ? 'Locked' : 'Open'}
             </button>
           )}
-          <button
-            type="button"
-            onClick={onLeaveRoom}
-            className="rounded-lg border-2 border-[#141413] bg-[#FFFFFF] px-3 py-1.5 text-xs font-bold text-[#141413] cursor-pointer"
-          >
-            Leave
-          </button>
+          {isHost ? (
+            <HostExitControl isHost inLobby onCloseRoom={onCloseRoom} />
+          ) : (
+            <button
+              type="button"
+              onClick={onLeaveRoom}
+              className="rounded-lg border-2 border-[#141413] bg-[#FFFFFF] px-3 py-1.5 text-xs font-bold text-[#141413] cursor-pointer"
+            >
+              Leave
+            </button>
+          )}
         </div>
       </header>
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Play } from 'lucide-react';
 import { RolePeekCard } from '../components/RolePeekCard';
+import { HostExitControl } from '../components/HostExitControl';
 import { getMonogram } from '../lib/palette';
 import type { Player, PrivateRole, RoomMeta, RoomPublic } from '../engine/types';
 
@@ -13,6 +14,8 @@ interface RoleRevealScreenProps {
   myUid: string;
   onMarkReady: () => Promise<void>;
   onBeginDrawing: () => Promise<void>;
+  onReturnToLobby: () => Promise<void>;
+  onCloseRoom: () => Promise<void>;
 }
 
 export function RoleRevealScreen({
@@ -24,6 +27,8 @@ export function RoleRevealScreen({
   myUid,
   onMarkReady,
   onBeginDrawing,
+  onReturnToLobby,
+  onCloseRoom,
 }: RoleRevealScreenProps) {
   const [hasPeeked, setHasPeeked] = useState(false);
   const [autoStartCountdown, setAutoStartCountdown] = useState<number | null>(null);
@@ -78,9 +83,16 @@ export function RoleRevealScreen({
               Check Your Card
             </h1>
           </div>
-          <span className="rounded-lg border-2 border-[#141413] bg-[#FFFFFF] px-3 py-1 font-mono-tabular text-xs font-bold text-[#141413]">
-            {readyCount}/{activePlayers.length} Ready
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="rounded-lg border-2 border-[#141413] bg-[#FFFFFF] px-3 py-1 font-mono-tabular text-xs font-bold text-[#141413]">
+              {readyCount}/{activePlayers.length} Ready
+            </span>
+            <HostExitControl
+              isHost={myUid === meta.hostUid}
+              onReturnToLobby={onReturnToLobby}
+              onCloseRoom={onCloseRoom}
+            />
+          </div>
         </header>
 
         <RolePeekCard
