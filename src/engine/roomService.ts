@@ -31,6 +31,7 @@ export const DEFAULT_SETTINGS: RoomSettings = {
   mode: 'CLASSIC',
   rounds: 2,
   turnDurationMs: 12000,
+  unlimitedStrokes: false,
   imposterCount: 1,
   categoryFilter: 'ALL',
   tieRule: 'IMPOSTER_WINS',

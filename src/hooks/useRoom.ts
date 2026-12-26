@@ -196,9 +196,10 @@ export function useRoom(roomCode: string | null, uid: string | null): UseRoomRes
         players[uid]
       ) {
         const turnKey = `${pub.roundId}:${pub.activeTurnIndex}`;
+        const hasTimer = settings.turnDurationMs > 0;
         const turnDeadline = pub.turnStartedAt + pub.handoffMs + settings.turnDurationMs;
         const drawerPresence = presence[pub.activeDrawerUid];
-        const drawerTimedOut = now >= turnDeadline + 400;
+        const drawerTimedOut = hasTimer && now >= turnDeadline + 400;
         const drawerDisconnectedTooLong =
           drawerPresence &&
           drawerPresence.online === false &&

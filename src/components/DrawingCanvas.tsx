@@ -4,7 +4,11 @@ import { db } from '../lib/firebase';
 import { getServerNow } from '../lib/serverTime';
 import { renderStrokes } from '../engine/canvasRenderer';
 import { advanceTurn } from '../engine/roomService';
-import { StrokeChunkBatcher } from '../engine/strokeStream';
+import {
+  MAX_CHUNKS_PER_STROKE,
+  MAX_CHUNKS_UNLIMITED,
+  StrokeChunkBatcher,
+} from '../engine/strokeStream';
 import type { PointNorm, Stroke } from '../engine/types';
 
 interface DrawingCanvasProps {
@@ -13,6 +17,7 @@ interface DrawingCanvasProps {
   strokes: Stroke[];
   canDraw: boolean;
   isMyTurn: boolean;
+  unlimitedStrokes?: boolean;
   activeTurnIndex: number;
   turnOrder: string[];
   totalTurns: number;
@@ -23,6 +28,8 @@ interface DrawingCanvasProps {
   highlightPlayerUid?: string | null;
   maxStrokeCount?: number;
   onTurnStartHaptic?: () => void;
+  onRegisterFinishTurn?: (fn: (() => Promise<void>) | null) => void;
+  onHandoffChange?: (inHandoff: boolean) => void;
 }
 
 export function DrawingCanvas({
@@ -31,6 +38,7 @@ export function DrawingCanvas({
   strokes,
   canDraw,
   isMyTurn,
+  unlimitedStrokes = false,
   activeTurnIndex,
   turnOrder,
   totalTurns,
@@ -41,6 +49,8 @@ export function DrawingCanvas({
   highlightPlayerUid = null,
   maxStrokeCount,
   onTurnStartHaptic,
+  onRegisterFinishTurn,
+  onHandoffChange,
 }: DrawingCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -48,6 +58,7 @@ export function DrawingCanvas({
 
   const activePointerIdRef = useRef<number | null>(null);
   const previewPointsRef = useRef<PointNorm[]>([]);
+  const localSegmentsRef = useRef<PointNorm[][]>([]);
   const batcherRef = useRef<StrokeChunkBatcher | null>(null);
   const strokeCommittedRef = useRef<boolean>(false);
   const metadataSentRef = useRef<boolean>(false);
@@ -79,10 +90,15 @@ export function DrawingCanvas({
     return () => clearTimeout(timer);
   }, [canDraw, isMyTurn, turnStartedAt, handoffMs, activeTurnIndex, onTurnStartHaptic]);
 
+  useEffect(() => {
+    onHandoffChange?.(inHandoff);
+  }, [inHandoff, onHandoffChange]);
+
   // Reset per-turn drawing refs when turn changes
   useEffect(() => {
     activePointerIdRef.current = null;
     previewPointsRef.current = [];
+    localSegmentsRef.current = [];
     strokeCommittedRef.current = false;
     metadataSentRef.current = false;
     batcherRef.current?.dispose();
@@ -95,14 +111,17 @@ export function DrawingCanvas({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const hasLocalSegments = isMyTurn && canDraw && localSegmentsRef.current.length > 0;
     const { width, height } = sizeRef.current;
     renderStrokes(ctx, width, height, strokes, {
       highlightPlayerUid,
       maxStrokeCount,
+      previewSegments: hasLocalSegments ? localSegmentsRef.current : undefined,
       previewPoints: previewPointsRef.current,
       previewColorHex: myColorHex,
+      skipTurnIndex: hasLocalSegments ? activeTurnIndex : undefined,
     });
-  }, [strokes, highlightPlayerUid, maxStrokeCount, myColorHex]);
+  }, [strokes, highlightPlayerUid, maxStrokeCount, myColorHex, isMyTurn, canDraw, activeTurnIndex]);
 
   // HiDPI resize observer
   useEffect(() => {
@@ -156,6 +175,7 @@ export function DrawingCanvas({
     batcherRef.current?.dispose();
     batcherRef.current = null;
     previewPointsRef.current = [];
+    localSegmentsRef.current = [];
 
     try {
       await advanceTurn({
@@ -170,6 +190,16 @@ export function DrawingCanvas({
     }
   }, [roomCode, roundId, activeTurnIndex, turnOrder, totalTurns]);
 
+  useEffect(() => {
+    if (!onRegisterFinishTurn) return;
+    if (canDraw && isMyTurn) {
+      onRegisterFinishTurn(commitTurn);
+    } else {
+      onRegisterFinishTurn(null);
+    }
+    return () => onRegisterFinishTurn(null);
+  }, [canDraw, isMyTurn, commitTurn, onRegisterFinishTurn]);
+
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!canDraw || !isMyTurn || inHandoff || strokeCommittedRef.current) return;
     // Ignore secondary touches (palm/thumb rejection)
@@ -183,21 +213,29 @@ export function DrawingCanvas({
     const pt = getNormalizedPoint(e.clientX, e.clientY);
     previewPointsRef.current = [pt];
 
-    const strokeBase = `rooms/${roomCode}/rounds/${roundId}/strokes/${activeTurnIndex}`;
-    const batcher = new StrokeChunkBatcher((chunkIdx, encoded) => {
-      const updates: Record<string, unknown> = {
-        [`${strokeBase}/chunks/${chunkIdx}`]: encoded,
-      };
-      if (!metadataSentRef.current) {
-        metadataSentRef.current = true;
-        updates[`${strokeBase}/playerUid`] = myUid;
-        updates[`${strokeBase}/colorHex`] = myColorHex;
-      }
-      void update(ref(db), updates).catch(() => {});
-    }, 50);
+    if (!batcherRef.current) {
+      const strokeBase = `rooms/${roomCode}/rounds/${roundId}/strokes/${activeTurnIndex}`;
+      const maxChunks = unlimitedStrokes ? MAX_CHUNKS_UNLIMITED : MAX_CHUNKS_PER_STROKE;
+      batcherRef.current = new StrokeChunkBatcher(
+        (chunkIdx, encoded) => {
+          const updates: Record<string, unknown> = {
+            [`${strokeBase}/chunks/${chunkIdx}`]: encoded,
+          };
+          if (!metadataSentRef.current) {
+            metadataSentRef.current = true;
+            updates[`${strokeBase}/playerUid`] = myUid;
+            updates[`${strokeBase}/colorHex`] = myColorHex;
+          }
+          void update(ref(db), updates).catch(() => {});
+        },
+        50,
+        maxChunks,
+      );
+    } else if (unlimitedStrokes && localSegmentsRef.current.length > 0) {
+      batcherRef.current.startNewSegment();
+    }
 
-    batcherRef.current = batcher;
-    batcher.pushNormPoint(pt.x, pt.y, true);
+    batcherRef.current.pushNormPoint(pt.x, pt.y, true);
     redraw();
   };
 
@@ -224,6 +262,18 @@ export function DrawingCanvas({
     } catch {
       // Ignore capture errors
     }
+
+    if (unlimitedStrokes) {
+      batcherRef.current?.flushNow();
+      if (previewPointsRef.current.length > 0) {
+        localSegmentsRef.current.push([...previewPointsRef.current]);
+      }
+      previewPointsRef.current = [];
+      activePointerIdRef.current = null;
+      redraw();
+      return;
+    }
+
     void commitTurn();
   };
 

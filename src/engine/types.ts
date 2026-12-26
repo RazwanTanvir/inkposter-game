@@ -31,7 +31,8 @@ export interface RoomMeta {
 export interface RoomSettings {
   mode: GameMode;
   rounds: number; // 1 | 2 | 3
-  turnDurationMs: number; // 10000 | 12000 | 15000 | 20000
+  turnDurationMs: number; // 0 = unlimited | 10000 | 12000 | 15000 | 20000
+  unlimitedStrokes?: boolean;
   imposterCount: number; // 1 | 2
   categoryFilter: CategoryFilter;
   tieRule: TieRule;
@@ -104,6 +105,7 @@ export interface Stroke {
   done: boolean;
   skipped: boolean;
   points: PointNorm[];
+  segments: PointNorm[][];
 }
 
 export interface VoteTally {

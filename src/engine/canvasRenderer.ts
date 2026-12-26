@@ -4,7 +4,9 @@ export interface RenderOptions {
   highlightPlayerUid?: string | null;
   maxStrokeCount?: number;
   previewPoints?: PointNorm[];
+  previewSegments?: PointNorm[][];
   previewColorHex?: string;
+  skipTurnIndex?: number;
 }
 
 function drawSingleStroke(
@@ -69,7 +71,14 @@ export function renderStrokes(
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, cssWidth, cssHeight);
 
-  const { highlightPlayerUid, maxStrokeCount, previewPoints, previewColorHex } = options;
+  const {
+    highlightPlayerUid,
+    maxStrokeCount,
+    previewPoints,
+    previewSegments,
+    previewColorHex,
+    skipTurnIndex,
+  } = options;
   const limit =
     typeof maxStrokeCount === 'number'
       ? Math.max(0, Math.min(strokes.length, maxStrokeCount))
@@ -77,12 +86,25 @@ export function renderStrokes(
 
   for (let i = 0; i < limit; i += 1) {
     const stroke = strokes[i];
-    if (stroke.skipped || stroke.points.length === 0) continue;
+    if (skipTurnIndex !== undefined && stroke.turnIndex === skipTurnIndex) continue;
+    if (stroke.skipped) continue;
 
+    const segs =
+      stroke.segments && stroke.segments.length > 0 ? stroke.segments : [stroke.points];
     const alpha =
       highlightPlayerUid && stroke.playerUid !== highlightPlayerUid ? 0.14 : 1;
 
-    drawSingleStroke(ctx, cssWidth, cssHeight, stroke.points, stroke.colorHex, alpha);
+    for (const seg of segs) {
+      if (seg.length === 0) continue;
+      drawSingleStroke(ctx, cssWidth, cssHeight, seg, stroke.colorHex, alpha);
+    }
+  }
+
+  if (previewSegments && previewSegments.length > 0 && previewColorHex) {
+    for (const seg of previewSegments) {
+      if (seg.length === 0) continue;
+      drawSingleStroke(ctx, cssWidth, cssHeight, seg, previewColorHex, 1);
+    }
   }
 
   if (previewPoints && previewPoints.length > 0 && previewColorHex) {

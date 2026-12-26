@@ -279,4 +279,48 @@ describe('RTDB Anti-Cheat Security Rules', () => {
 
     await assertSucceeds(get(ref(samDb, 'rooms/X7K9/rounds/1/reveal')));
   });
+
+  it('rejects | pen-lift chunks and chunk >= 60 in classic 1-stroke mode', async () => {
+    await seedDrawingRoom();
+    const mayaDb = testEnv.authenticatedContext('maya').database();
+
+    await assertFails(
+      set(ref(mayaDb, 'rooms/X7K9/rounds/1/strokes/1/chunks/0'), '|2100,4500;2400,4200'),
+    );
+    await assertFails(
+      set(ref(mayaDb, 'rooms/X7K9/rounds/1/strokes/1/chunks/60'), '2100,4500'),
+    );
+  });
+
+  it('supports unlimited time (0) and unlimited strokes (| segments & chunk 75)', async () => {
+    await seedDrawingRoom();
+    const now = Date.now();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await update(ref(ctx.database()), {
+        'rooms/X7K9/settings/turnDurationMs': 0,
+        'rooms/X7K9/settings/unlimitedStrokes': true,
+        'rooms/X7K9/public/turnStartedAt': now - 60000,
+      });
+    });
+
+    const alexDb = testEnv.authenticatedContext('alex').database(); // host
+    const mayaDb = testEnv.authenticatedContext('maya').database(); // active drawer
+    const samDb = testEnv.authenticatedContext('sam').database();   // non-host
+
+    // Maya can keep drawing even 60s into her turn, with | segment markers and chunk index 75
+    await assertSucceeds(
+      update(ref(mayaDb), {
+        'rooms/X7K9/rounds/1/strokes/1/playerUid': 'maya',
+        'rooms/X7K9/rounds/1/strokes/1/colorHex': '#1D4ED8',
+        'rooms/X7K9/rounds/1/strokes/1/chunks/0': '1000,1000;2000,2000',
+        'rooms/X7K9/rounds/1/strokes/1/chunks/75': '|5000,5000;6000,6000',
+      }),
+    );
+
+    // Non-host (Sam) cannot skip online drawer Maya when timer is unlimited
+    await assertFails(set(ref(samDb, 'rooms/X7K9/rounds/1/strokes/1/done'), true));
+
+    // Host (Alex) CAN skip an AFK drawer when timer is unlimited
+    await assertSucceeds(set(ref(alexDb, 'rooms/X7K9/rounds/1/strokes/1/done'), true));
+  });
 });

@@ -397,6 +397,7 @@ export function App() {
         privateRole={privateRole}
         strokes={strokes}
         myUid={uid}
+        isHost={meta.hostUid === uid}
         hapticsMuted={hapticsMuted}
         onToggleHaptics={toggleHaptics}
         onVibrate={vibrate}

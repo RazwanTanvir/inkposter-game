@@ -396,8 +396,8 @@ export function LobbyScreen({
             <span className="text-xs font-bold uppercase tracking-wider text-[#5E5C54]">
               Turn Timer
             </span>
-            <div className="grid grid-cols-4 gap-1">
-              {[10000, 12000, 15000, 20000].map((ms) => (
+            <div className="grid grid-cols-5 gap-1">
+              {[10000, 12000, 15000, 20000, 0].map((ms) => (
                 <button
                   key={ms}
                   type="button"
@@ -409,11 +409,46 @@ export function LobbyScreen({
                       ? 'border-[#141413] bg-[#141413] text-[#FFFFFF]'
                       : 'border-[#D6D3C9] bg-[#F5F4EF] text-[#141413]',
                   ].join(' ')}
+                  title={ms === 0 ? 'Unlimited time' : `${ms / 1000} seconds`}
                 >
-                  {ms / 1000}s
+                  {ms === 0 ? '∞' : `${ms / 1000}s`}
                 </button>
               ))}
             </div>
+          </div>
+        </div>
+
+        {/* Strokes Per Turn */}
+        <div className="space-y-1.5">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#5E5C54]">
+            Strokes Per Turn
+          </span>
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                [false, '1 Stroke (Classic)'],
+                [true, 'Unlimited Strokes'],
+              ] as const
+            ).map(([val, label]) => {
+              const selected = Boolean(settings.unlimitedStrokes) === val;
+              return (
+                <button
+                  key={String(val)}
+                  type="button"
+                  disabled={!isHost}
+                  onClick={() => void onUpdateSettings({ ...settings, unlimitedStrokes: val })}
+                  className={[
+                    'rounded-xl border-2 px-3 py-2 text-xs font-bold cursor-pointer',
+                    selected
+                      ? 'border-[#141413] bg-[#141413] text-[#FFFFFF]'
+                      : 'border-[#D6D3C9] bg-[#F5F4EF] text-[#141413]',
+                    !isHost ? 'cursor-default opacity-80' : '',
+                  ].join(' ')}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
         </div>
 

@@ -59,4 +59,42 @@ describe('strokeStream quantization and packing', () => {
     expect(flushed).toEqual([{ idx: 0, data: '5000,5000;6000,6000' }]);
     batcher.dispose();
   });
+
+  it('encodes and decodes multi-segment strokes marked with |', () => {
+    const flushed: Array<{ idx: number; data: string }> = [];
+    const batcher = new StrokeChunkBatcher((idx, data) => {
+      flushed.push({ idx, data });
+    }, 500, 300);
+
+    expect(batcher.pushNormPoint(0.1, 0.2, true)).toBe(true);
+    expect(batcher.pushNormPoint(0.2, 0.3, false)).toBe(true);
+    batcher.startNewSegment();
+    expect(batcher.pushNormPoint(0.8, 0.9, true)).toBe(true);
+    batcher.flushNow();
+
+    expect(flushed).toEqual([
+      { idx: 0, data: '1000,2000;2000,3000' },
+      { idx: 1, data: '|8000,9000' },
+    ]);
+
+    const reconstructed = decodeRawStroke(0, {
+      playerUid: 'u1',
+      colorHex: '#1D4ED8',
+      done: true,
+      chunks: Object.fromEntries(flushed.map((f) => [String(f.idx), f.data])),
+    });
+    expect(reconstructed.segments).toEqual([
+      [
+        { x: 0.1, y: 0.2 },
+        { x: 0.2, y: 0.3 },
+      ],
+      [{ x: 0.8, y: 0.9 }],
+    ]);
+    expect(reconstructed.points).toEqual([
+      { x: 0.1, y: 0.2 },
+      { x: 0.2, y: 0.3 },
+      { x: 0.8, y: 0.9 },
+    ]);
+    batcher.dispose();
+  });
 });
