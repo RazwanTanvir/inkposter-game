@@ -14,7 +14,7 @@ import {
 import { InkPicker } from '../components/InkPicker';
 import { HostExitControl } from '../components/HostExitControl';
 import { QrInviteModal } from '../components/QrInviteModal';
-import { getMonogram } from '../lib/palette';
+import { buildTakenColorMap, getMonogram } from '../lib/palette';
 import { getRoomShareUrl } from '../lib/roomUrl';
 import { WORD_CATEGORIES, type CategoryFilter } from '../lib/wordBank';
 import type { Player, Presence, RoomMeta, RoomPublic, RoomSettings } from '../engine/types';
@@ -218,7 +218,7 @@ export function LobbyScreen({
                 void onSwitchColor(myPlayer.colorId, newId);
                 setShowColorEdit(false);
               }}
-              takenColors={pub.takenColors}
+              takenColors={buildTakenColorMap(players, pub.takenColors)}
               myUid={myUid}
             />
           </div>

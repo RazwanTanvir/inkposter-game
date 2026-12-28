@@ -31,6 +31,32 @@ export function getSwatch(colorId: string): InkSwatch {
   return INK_BY_ID[colorId] ?? INK_SWATCHES[0];
 }
 
+export function buildTakenColorMap(
+  players?: Record<string, { colorId?: string }>,
+  takenColors?: Record<string, string>,
+): Record<string, string> {
+  const merged: Record<string, string> = { ...(takenColors ?? {}) };
+  if (players) {
+    for (const [uid, player] of Object.entries(players)) {
+      if (player?.colorId) {
+        merged[player.colorId] = uid;
+      }
+    }
+  }
+  return merged;
+}
+
+export function findFirstAvailableColorId(
+  takenColors: Record<string, string>,
+  myUid?: string | null,
+): string | null {
+  const found = INK_SWATCHES.find((swatch) => {
+    const owner = takenColors[swatch.id];
+    return !owner || owner === myUid;
+  });
+  return found ? found.id : null;
+}
+
 export function getMonogram(name: string): string {
   const cleaned = name.trim().replace(/[^a-zA-Z0-9\s]/g, '');
   if (!cleaned) return '??';

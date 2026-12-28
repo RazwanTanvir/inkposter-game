@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Brush, Plus, RotateCcw } from 'lucide-react';
 import { InkPicker } from '../components/InkPicker';
-import { INK_SWATCHES } from '../lib/palette';
+import { findFirstAvailableColorId, INK_SWATCHES } from '../lib/palette';
 import { sanitizeRoomCode } from '../lib/roomUrl';
 import type { Player } from '../engine/types';
 
@@ -15,6 +15,7 @@ interface HomeScreenProps {
   myUid?: string | null;
   busy: boolean;
   error: string | null;
+  onPreviewCodeChange?: (code: string | null) => void;
   onCreateRoom: (nickname: string, colorId: string) => Promise<void>;
   onJoinRoom: (roomCode: string, nickname: string, colorId: string) => Promise<void>;
   onDismissInvite?: () => void;
@@ -30,6 +31,7 @@ export function HomeScreen({
   myUid,
   busy,
   error,
+  onPreviewCodeChange,
   onCreateRoom,
   onJoinRoom,
   onDismissInvite,
@@ -40,11 +42,42 @@ export function HomeScreen({
   const [mode, setMode] = useState<'CREATE' | 'JOIN'>(initialRoomCode ? 'JOIN' : 'CREATE');
 
   const isInviteMode = Boolean(initialRoomCode);
+  const isJoining = isInviteMode || mode === 'JOIN';
+  const activeTakenColors = isJoining ? takenColors : {};
   const playerCount = existingPlayers ? Object.keys(existingPlayers).length : null;
+
+  const isSelectedColorTaken = Boolean(
+    isJoining && activeTakenColors[colorId] && activeTakenColors[colorId] !== myUid,
+  );
+  const hasAvailableColor =
+    !isJoining || findFirstAvailableColorId(activeTakenColors, myUid) !== null;
+
+  useEffect(() => {
+    if (!onPreviewCodeChange) return;
+    if (isInviteMode) {
+      onPreviewCodeChange(initialRoomCode ?? null);
+    } else if (mode === 'JOIN' && joinCode.length === 4) {
+      onPreviewCodeChange(joinCode);
+    } else {
+      onPreviewCodeChange(null);
+    }
+  }, [isInviteMode, initialRoomCode, mode, joinCode, onPreviewCodeChange]);
+
+  useEffect(() => {
+    if (!isJoining) return;
+    const owner = activeTakenColors[colorId];
+    if (owner && owner !== myUid) {
+      const nextFree = findFirstAvailableColorId(activeTakenColors, myUid);
+      if (nextFree) {
+        setColorId(nextFree);
+      }
+    }
+  }, [isJoining, activeTakenColors, colorId, myUid]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isInviteMode || mode === 'JOIN') {
+    if (isJoining) {
+      if (isSelectedColorTaken || !hasAvailableColor) return;
       await onJoinRoom(joinCode, nickname, colorId);
     } else {
       await onCreateRoom(nickname, colorId);
@@ -204,7 +237,7 @@ export function HomeScreen({
             <InkPicker
               selectedColorId={colorId}
               onSelect={setColorId}
-              takenColors={takenColors}
+              takenColors={activeTakenColors}
               myUid={myUid}
             />
           </div>
@@ -220,13 +253,19 @@ export function HomeScreen({
             disabled={
               busy ||
               !nickname.trim() ||
-              ((isInviteMode || mode === 'JOIN') && joinCode.length !== 4)
+              (isJoining && (joinCode.length !== 4 || isSelectedColorTaken || !hasAvailableColor))
             }
             className="ink-btn w-full bg-[#141413] px-5 py-3.5 text-base text-[#FFFFFF]"
           >
-            {isInviteMode || mode === 'JOIN' ? (
+            {isJoining ? (
               <>
-                <span>{busy ? 'Joining…' : 'Join Room'}</span>
+                <span>
+                  {!hasAvailableColor
+                    ? 'All Colors Taken'
+                    : busy
+                      ? 'Joining…'
+                      : 'Join Room'}
+                </span>
                 <ArrowRight className="h-5 w-5" />
               </>
             ) : (

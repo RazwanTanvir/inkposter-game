@@ -11,7 +11,10 @@ import {
 } from 'firebase/database';
 import { db } from '../lib/firebase';
 import { isGuessCorrect } from '../lib/matching';
-import { getSwatch, INK_SWATCHES } from '../lib/palette';
+import {
+  buildTakenColorMap,
+  getSwatch,
+} from '../lib/palette';
 import { generateRoomCode, sanitizeRoomCode } from '../lib/roomUrl';
 import { getServerNow } from '../lib/serverTime';
 import type {
@@ -179,12 +182,15 @@ export async function joinRoom(
     throw new Error('Room is full (12 players maximum).');
   }
 
-  const takenColors = pub.takenColors ?? {};
-  let chosenSwatch = getSwatch(preferredColorId);
+  const takenColors = buildTakenColorMap(players, pub.takenColors);
+  const chosenSwatch = getSwatch(preferredColorId);
   if (takenColors[chosenSwatch.id] && takenColors[chosenSwatch.id] !== uid) {
-    const free = INK_SWATCHES.find((s) => !takenColors[s.id]);
-    if (!free) throw new Error('All 12 ink colors are currently taken.');
-    chosenSwatch = free;
+    throw new Error(
+      `${chosenSwatch.name} is already taken in this room. Please pick another ink color.`,
+    );
+  }
+  if (Object.keys(takenColors).length >= 12 && !takenColors[chosenSwatch.id]) {
+    throw new Error('All 12 ink colors are currently taken.');
   }
 
   const roleType = pub.phase === 'LOBBY' ? 'PLAYER' : 'SPECTATOR';
@@ -216,6 +222,19 @@ export async function switchPlayerColor(
 ): Promise<void> {
   if (oldColorId === newColorId) return;
   const swatch = getSwatch(newColorId);
+
+  const [takenSnap, playersSnap] = await Promise.all([
+    get(ref(db, `rooms/${roomCode}/public/takenColors`)),
+    get(ref(db, `rooms/${roomCode}/players`)),
+  ]);
+  const takenColors = buildTakenColorMap(
+    (playersSnap.val() ?? {}) as Record<string, Player>,
+    (takenSnap.val() ?? {}) as Record<string, string>,
+  );
+  if (takenColors[swatch.id] && takenColors[swatch.id] !== uid) {
+    throw new Error(`${swatch.name} is already picked by another player.`);
+  }
+
   await update(ref(db), {
     [`rooms/${roomCode}/public/takenColors/${oldColorId}`]: null,
     [`rooms/${roomCode}/public/takenColors/${swatch.id}`]: uid,

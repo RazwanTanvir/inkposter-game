@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { get, ref } from 'firebase/database';
+import { onValue, ref } from 'firebase/database';
 import { ensureSignedIn } from './lib/auth';
 import { db, isFirebaseConfigured, setDatabaseOnline } from './lib/firebase';
-import { INK_SWATCHES } from './lib/palette';
+import { buildTakenColorMap, INK_SWATCHES } from './lib/palette';
 import { sanitizeRoomCode } from './lib/roomUrl';
 import { initServerTimeSync } from './lib/serverTime';
 import { sparkClientDealer } from './engine/dealerAdapter';
@@ -22,7 +22,7 @@ import {
   transferHost,
   updateRoomSettings,
 } from './engine/roomService';
-import type { Player, RoomPublic, RoomSettings } from './engine/types';
+import type { Player, RoomSettings } from './engine/types';
 import { useHaptics } from './hooks/useHaptics';
 import { useRoom } from './hooks/useRoom';
 import { FinalGuessScreen } from './screens/FinalGuessScreen';
@@ -74,11 +74,15 @@ export function App() {
     }
   });
 
-  // Preview info when visiting /room/:code before joining
+  // Preview info when visiting /room/:code or typing a 4-char join code
+  const [typedJoinCode, setTypedJoinCode] = useState<string | null>(null);
   const [invitePreview, setInvitePreview] = useState<{
+    roomCode: string;
     takenColors: Record<string, string>;
     players: Record<string, Player>;
   } | null>(null);
+
+  const previewCode = !joinedRoomCode ? (routeRoomCode ?? typedJoinCode) : null;
 
   const { muted: hapticsMuted, toggleMuted: toggleHaptics, vibrate } = useHaptics();
 
@@ -113,43 +117,54 @@ export function App() {
   // Conserve Firebase Spark 100-connection limit while idle on HomeScreen
   useEffect(() => {
     if (!uid) return;
-    const activeCode = joinedRoomCode ?? routeRoomCode;
-    setDatabaseOnline(Boolean(activeCode));
-  }, [uid, joinedRoomCode, routeRoomCode]);
+    setDatabaseOnline(Boolean(joinedRoomCode || previewCode));
+  }, [uid, joinedRoomCode, previewCode]);
 
-  // If landing directly on /room/:code, check if already seated (refresh recovery!) or load takenColors
+  // Live subscription to takenColors & players for invite links AND Join-by-Code
   useEffect(() => {
-    if (!uid || !routeRoomCode || joinedRoomCode === routeRoomCode) return;
-    let cancelled = false;
+    if (!uid || !previewCode) {
+      setInvitePreview(null);
+      return;
+    }
 
-    const inspectInvite = async () => {
-      try {
-        const [pubSnap, playersSnap] = await Promise.all([
-          get(ref(db, `rooms/${routeRoomCode}/public`)),
-          get(ref(db, `rooms/${routeRoomCode}/players`)),
-        ]);
-        if (cancelled) return;
-        const pub = pubSnap.val() as RoomPublic | null;
-        const players = (playersSnap.val() ?? {}) as Record<string, Player>;
-        if (players[uid]) {
-          // Returning player after accidental page refresh: restore seat immediately!
-          setJoinedRoomCode(routeRoomCode);
-          return;
-        }
-        setInvitePreview({
-          takenColors: pub?.takenColors ?? {},
-          players,
-        });
-      } catch {
-        // Room might not exist yet; HomeScreen handles join error cleanly
+    let latestTaken: Record<string, string> = {};
+    let latestPlayers: Record<string, Player> = {};
+
+    const syncPreview = () => {
+      if (routeRoomCode === previewCode && latestPlayers[uid]) {
+        // Returning player after accidental page refresh: restore seat immediately!
+        setJoinedRoomCode(previewCode);
+        return;
       }
+      setInvitePreview({
+        roomCode: previewCode,
+        takenColors: buildTakenColorMap(latestPlayers, latestTaken),
+        players: latestPlayers,
+      });
     };
 
-    void inspectInvite();
+    const unsubTaken = onValue(
+      ref(db, `rooms/${previewCode}/public/takenColors`),
+      (snap) => {
+        latestTaken = (snap.val() ?? {}) as Record<string, string>;
+        syncPreview();
+      },
+      () => {},
+    );
+    const unsubPlayers = onValue(
+      ref(db, `rooms/${previewCode}/players`),
+      (snap) => {
+        latestPlayers = (snap.val() ?? {}) as Record<string, Player>;
+        syncPreview();
+      },
+      () => {},
+    );
+
     return () => {
-      cancelled = true;
+      unsubTaken();
+      unsubPlayers();
     };
-  }, [uid, routeRoomCode, joinedRoomCode]);
+  }, [uid, previewCode, routeRoomCode]);
 
   const room = useRoom(joinedRoomCode, uid);
 
@@ -173,6 +188,7 @@ export function App() {
       window.history.pushState({}, '', '/');
     }
     setRouteRoomCode(null);
+    setTypedJoinCode(null);
     setJoinedRoomCode(null);
     setInvitePreview(null);
     setActionError(null);
@@ -261,17 +277,20 @@ export function App() {
 
   // Not yet joined a room -> Home / Direct Link Join
   if (!joinedRoomCode) {
+    const activePreview =
+      invitePreview && invitePreview.roomCode === previewCode ? invitePreview : null;
     return (
       <HomeScreen
         initialRoomCode={routeRoomCode}
         lastRoomCode={lastRoomCode}
         savedName={savedName}
         savedColorId={savedColorId}
-        takenColors={invitePreview?.takenColors}
-        existingPlayers={invitePreview?.players}
+        takenColors={activePreview?.takenColors}
+        existingPlayers={activePreview?.players}
         myUid={uid}
         busy={busy}
         error={actionError}
+        onPreviewCodeChange={setTypedJoinCode}
         onCreateRoom={handleCreateRoom}
         onJoinRoom={handleJoinRoom}
         onDismissInvite={navigateHome}
@@ -318,7 +337,7 @@ export function App() {
         initialRoomCode={joinedRoomCode}
         savedName={savedName}
         savedColorId={savedColorId}
-        takenColors={room.pub.takenColors}
+        takenColors={buildTakenColorMap(room.players, room.pub.takenColors)}
         existingPlayers={room.players}
         myUid={uid}
         busy={busy}
