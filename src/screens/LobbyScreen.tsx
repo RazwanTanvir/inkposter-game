@@ -5,6 +5,7 @@ import {
   Crown,
   Lock,
   Play,
+  QrCode,
   Share2,
   Unlock,
   UserMinus,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { InkPicker } from '../components/InkPicker';
 import { HostExitControl } from '../components/HostExitControl';
+import { QrInviteModal } from '../components/QrInviteModal';
 import { getMonogram } from '../lib/palette';
 import { getRoomShareUrl } from '../lib/roomUrl';
 import { WORD_CATEGORIES, type CategoryFilter } from '../lib/wordBank';
@@ -55,6 +57,7 @@ export function LobbyScreen({
   onLeaveRoom,
 }: LobbyScreenProps) {
   const [copied, setCopied] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const [showColorEdit, setShowColorEdit] = useState(false);
   const [customCategory, setCustomCategory] = useState('');
   const [customWord, setCustomWord] = useState('');
@@ -159,22 +162,30 @@ export function LobbyScreen({
             </p>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={() => void handleCopy()}
-            className="ink-btn bg-[#F5F4EF] px-3 py-2.5 text-xs text-[#141413]"
+            className="ink-btn bg-[#F5F4EF] px-2.5 py-2.5 text-xs text-[#141413]"
           >
             {copied ? <Check className="h-4 w-4 text-[#15803D]" /> : <Copy className="h-4 w-4" />}
-            <span>{copied ? 'Copied!' : 'Copy Link'}</span>
+            <span>{copied ? 'Copied!' : 'Copy'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowQr(true)}
+            className="ink-btn bg-[#FFFFFF] px-2.5 py-2.5 text-xs text-[#141413]"
+          >
+            <QrCode className="h-4 w-4" />
+            <span>QR Code</span>
           </button>
           <button
             type="button"
             onClick={() => void handleShare()}
-            className="ink-btn bg-[#141413] px-3 py-2.5 text-xs text-[#FFFFFF]"
+            className="ink-btn bg-[#141413] px-2.5 py-2.5 text-xs text-[#FFFFFF]"
           >
             <Share2 className="h-4 w-4" />
-            <span>Share Invite</span>
+            <span>Share</span>
           </button>
         </div>
       </section>
@@ -591,6 +602,13 @@ export function LobbyScreen({
           )}
         </div>
       </div>
+
+      <QrInviteModal
+        open={showQr}
+        roomCode={meta.roomCode}
+        shareUrl={shareUrl}
+        onClose={() => setShowQr(false)}
+      />
     </main>
   );
 }
