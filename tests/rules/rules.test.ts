@@ -482,5 +482,24 @@ describe('RTDB Anti-Cheat Security Rules', () => {
         colorHex: '#0F766E',
       }),
     );
+
+    // Valid NINJA ("Ninposter") reaction from another player succeeds and enforces rate limit
+    const alexDb = testEnv.authenticatedContext('alex').database();
+    await assertSucceeds(
+      set(ref(alexDb, 'rooms/X7K9/rounds/1/reactions/alex'), {
+        kind: 'NINJA',
+        at: serverTimestamp(),
+        name: 'Alex',
+        colorHex: '#D62828',
+      }),
+    );
+    await assertFails(
+      set(ref(alexDb, 'rooms/X7K9/rounds/1/reactions/alex'), {
+        kind: 'SUS',
+        at: serverTimestamp(),
+        name: 'Alex',
+        colorHex: '#D62828',
+      }),
+    );
   });
 });

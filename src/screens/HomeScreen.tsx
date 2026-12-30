@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Plus, RotateCcw } from 'lucide-react';
+import { BrandWordmark } from '../components/BrandWordmark';
 import { InkPicker } from '../components/InkPicker';
 import { findFirstAvailableColorId, INK_SWATCHES } from '../lib/palette';
 import { sanitizeRoomCode } from '../lib/roomUrl';
@@ -89,21 +90,7 @@ export function HomeScreen({
       <div className="space-y-5">
         {/* Header */}
         <header className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <img
-              src="/logo.png"
-              alt="Inkposter ninja mascot"
-              className="h-11 w-11 rounded-xl border-2 border-[#141413] bg-[#F5F4EF] object-cover shadow-[2px_2px_0_#D62828]"
-            />
-            <div>
-              <h1 className="font-display text-2xl font-bold leading-none tracking-tight text-[#141413]">
-                INKPOSTER
-              </h1>
-              <p className="font-mono-tabular text-[11px] font-medium text-[#5E5C54]">
-                inkposter.razwantanvir.com
-              </p>
-            </div>
-          </div>
+          <BrandWordmark />
           {isInviteMode && onDismissInvite && (
             <button
               type="button"

@@ -127,7 +127,7 @@ export interface FinalGuess {
   submittedByUid: string;
 }
 
-export type ReactionKind = 'SUS' | 'GENIUS' | 'CONFUSED' | 'LMAO' | 'CHAOS';
+export type ReactionKind = 'NINJA' | 'SUS' | 'GENIUS' | 'CONFUSED' | 'LMAO' | 'CHAOS';
 
 export interface SpectatorReaction {
   kind: ReactionKind;

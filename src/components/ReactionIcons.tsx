@@ -7,6 +7,7 @@ export interface ReactionMeta {
 }
 
 export const REACTIONS: readonly ReactionMeta[] = [
+  { kind: 'NINJA', label: 'Ninposter', bgHex: '#141413' },
   { kind: 'SUS', label: 'Sus', bgHex: '#DC2626' },
   { kind: 'GENIUS', label: 'Smart', bgHex: '#15803D' },
   { kind: 'CONFUSED', label: 'Huh?', bgHex: '#D97706' },
@@ -29,6 +30,15 @@ export function ReactionEmoji({
   className?: string;
 }) {
   switch (kind) {
+    case 'NINJA':
+      return (
+        <img
+          src="/logo.png"
+          alt=""
+          aria-hidden="true"
+          className={`${className} rounded-full border border-[#141413] bg-[#F5F4EF] object-cover`}
+        />
+      );
     case 'SUS':
       return (
         <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">

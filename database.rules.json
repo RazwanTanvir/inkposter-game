@@ -120,7 +120,7 @@
               ".read": "auth != null",
               "$uid": {
                 ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $roomCode + '/public/phase').val() === 'DRAWING' && root.child('rooms/' + $roomCode + '/players/' + auth.uid).exists() && (!data.exists() || now >= data.child('at').val() + 1500)",
-                ".validate": "newData.hasChildren(['kind', 'at', 'name', 'colorHex']) && (newData.child('kind').val() === 'SUS' || newData.child('kind').val() === 'GENIUS' || newData.child('kind').val() === 'CONFUSED' || newData.child('kind').val() === 'LMAO' || newData.child('kind').val() === 'CHAOS') && newData.child('at').val() === now && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 14 && newData.child('colorHex').isString() && newData.child('colorHex').val().matches(/^#[0-9A-Fa-f]{6}$/)"
+                ".validate": "newData.hasChildren(['kind', 'at', 'name', 'colorHex']) && (newData.child('kind').val() === 'NINJA' || newData.child('kind').val() === 'SUS' || newData.child('kind').val() === 'GENIUS' || newData.child('kind').val() === 'CONFUSED' || newData.child('kind').val() === 'LMAO' || newData.child('kind').val() === 'CHAOS') && newData.child('at').val() === now && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 14 && newData.child('colorHex').isString() && newData.child('colorHex').val().matches(/^#[0-9A-Fa-f]{6}$/)"
               }
             },
 

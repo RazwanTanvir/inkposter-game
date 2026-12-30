@@ -21,6 +21,10 @@
     font-family: var(--font-display);
   }
 
+  .font-brand {
+    font-family: var(--font-brand);
+  }
+
   .font-mono-tabular {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;

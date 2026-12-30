@@ -110,7 +110,7 @@ export function ReactionBar({ onReact }: ReactionBarProps) {
 
   return (
     <div className="ink-card-flat bg-[#FFFFFF] px-2.5 py-2">
-      <div className="grid grid-cols-5 gap-1.5">
+      <div className="grid grid-cols-6 gap-1">
         {REACTIONS.map((item) => (
           <button
             key={item.kind}
@@ -118,13 +118,13 @@ export function ReactionBar({ onReact }: ReactionBarProps) {
             disabled={cooldown}
             onClick={() => void handleTap(item.kind)}
             className={[
-              'flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-[#141413] bg-[#F5F4EF] py-1.5 text-[10px] font-bold text-[#141413] transition-opacity',
+              'flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-[#141413] bg-[#F5F4EF] px-0.5 py-1.5 font-bold text-[#141413] transition-opacity',
               cooldown ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer active:bg-[#EAE8E0]',
             ].join(' ')}
             aria-label={`React ${item.label}`}
           >
             <ReactionEmoji kind={item.kind} className="h-5 w-5" />
-            <span>{item.label}</span>
+            <span className="max-w-full truncate px-0.5 text-[9px] leading-tight">{item.label}</span>
           </button>
         ))}
       </div>

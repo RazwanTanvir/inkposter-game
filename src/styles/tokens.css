@@ -11,6 +11,7 @@
   --status-danger: #DC2626;
   --status-accent: #1D4ED8;
 
+  --font-brand: 'Bricolage Grotesque', 'Space Grotesk', system-ui, -apple-system, sans-serif;
   --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
