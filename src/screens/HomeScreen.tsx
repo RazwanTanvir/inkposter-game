@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Brush, Plus, RotateCcw } from 'lucide-react';
+import { ArrowRight, Plus, RotateCcw } from 'lucide-react';
 import { InkPicker } from '../components/InkPicker';
 import { findFirstAvailableColorId, INK_SWATCHES } from '../lib/palette';
 import { sanitizeRoomCode } from '../lib/roomUrl';
@@ -90,9 +90,11 @@ export function HomeScreen({
         {/* Header */}
         <header className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#141413] bg-[#141413] text-white shadow-[2px_2px_0_#D62828]">
-              <Brush className="h-5 w-5" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="Inkposter ninja mascot"
+              className="h-11 w-11 rounded-xl border-2 border-[#141413] bg-[#F5F4EF] object-cover shadow-[2px_2px_0_#D62828]"
+            />
             <div>
               <h1 className="font-display text-2xl font-bold leading-none tracking-tight text-[#141413]">
                 INKPOSTER

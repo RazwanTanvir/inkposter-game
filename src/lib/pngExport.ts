@@ -10,11 +10,20 @@ export interface ExportArtworkOptions {
   imposterUids: Record<string, boolean>;
 }
 
+function loadLogoImage(): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = '/logo.png';
+  });
+}
+
 /**
  * Render a flat Swiss-Ink poster PNG (1080x1280) with the 1:1 drawing,
- * revealed word, player ink legend, and inkposter.razwantanvir.com footer.
+ * revealed word, player ink legend, ninja logo emblem, and inkposter.razwantanvir.com footer.
  */
-export function exportArtworkPng(options: ExportArtworkOptions): void {
+export async function exportArtworkPng(options: ExportArtworkOptions): Promise<void> {
   const { roomCode, category, word, strokes, players, imposterUids } = options;
   const width = 1080;
   const height = 1280;
@@ -37,6 +46,22 @@ export function exportArtworkPng(options: ExportArtworkOptions): void {
   ctx.fillStyle = '#5E5C54';
   ctx.font = '600 24px "JetBrains Mono", monospace';
   ctx.fillText(`${category.toUpperCase()}  ·  ROOM ${roomCode}`, 60, 122);
+
+  // Top-right ninja logo badge (fails gracefully if unavailable)
+  const logoImg = await loadLogoImage();
+  if (logoImg) {
+    const badgeSize = 72;
+    const bx = width - 60 - badgeSize;
+    const by = 48;
+    ctx.fillStyle = '#D62828';
+    ctx.fillRect(bx + 4, by + 4, badgeSize, badgeSize);
+    ctx.fillStyle = '#F5F4EF';
+    ctx.fillRect(bx, by, badgeSize, badgeSize);
+    ctx.drawImage(logoImg, bx, by, badgeSize, badgeSize);
+    ctx.strokeStyle = '#141413';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(bx, by, badgeSize, badgeSize);
+  }
 
   // Drawing card (960x960 square)
   const boxX = 60;
