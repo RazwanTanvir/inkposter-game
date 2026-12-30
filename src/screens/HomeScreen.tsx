@@ -284,16 +284,26 @@ export function HomeScreen({
           </h2>
           <ol className="space-y-1.5 text-xs leading-relaxed text-[#5E5C54]">
             <li>
-              <strong className="text-[#141413]">1. Secret Word:</strong> Everyone sees the
-              prompt except one <strong className="text-[#141413]">Imposter</strong>.
+              <strong className="text-[#141413]">1. Secret Word &amp; Hint:</strong> Hold to
+              peek at the category, secret word, and its meaning — except the{' '}
+              <strong className="text-[#141413]">Imposter(s)</strong>, who only see the
+              category. <em>(Or use Game Master mode so the host sets custom words.)</em>
             </li>
             <li>
-              <strong className="text-[#141413]">2. One Stroke Each:</strong> Take turns
-              drawing a single continuous line on the shared canvas.
+              <strong className="text-[#141413]">2. Take Turns Drawing:</strong> Add to the
+              shared canvas in turn order — <strong className="text-[#141413]">1 stroke</strong>{' '}
+              (Classic) or <strong className="text-[#141413]">Unlimited Strokes</strong>, with a{' '}
+              <strong className="text-[#141413]">10–20s</strong> or{' '}
+              <strong className="text-[#141413]">Unlimited (∞)</strong> timer. Spectators can
+              send live reactions while watching.
             </li>
             <li>
-              <strong className="text-[#141413]">3. Spot &amp; Guess:</strong> Vote out the
-              faker — if caught, they get one shot to guess the secret word!
+              <strong className="text-[#141413]">3. Blind Vote &amp; Steal:</strong> Filter or
+              replay strokes, then lock a hidden vote. If the Imposter escapes (or ties under
+              Classic rules), they win (<strong className="text-[#141413]">+2 pts</strong>). If
+              caught, they get one final guess to steal the win (
+              <strong className="text-[#141413]">+1 pt</strong>); otherwise Artists win (
+              <strong className="text-[#141413]">+1 pt</strong> each).
             </li>
           </ol>
         </section>
