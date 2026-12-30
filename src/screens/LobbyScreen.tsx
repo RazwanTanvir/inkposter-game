@@ -33,7 +33,11 @@ interface LobbyScreenProps {
   onKickPlayer: (targetUid: string, colorId: string) => Promise<void>;
   onTransferHost: (newHostUid: string) => Promise<void>;
   onSwitchColor: (oldColorId: string, newColorId: string) => Promise<void>;
-  onStartRound: (customCategory?: string, customWord?: string) => Promise<void>;
+  onStartRound: (
+    customCategory?: string,
+    customWord?: string,
+    customDescription?: string,
+  ) => Promise<void>;
   onCloseRoom: () => Promise<void>;
   onLeaveRoom: () => void;
 }
@@ -61,6 +65,7 @@ export function LobbyScreen({
   const [showColorEdit, setShowColorEdit] = useState(false);
   const [customCategory, setCustomCategory] = useState('');
   const [customWord, setCustomWord] = useState('');
+  const [customDescription, setCustomDescription] = useState('');
   const [confirmHostUid, setConfirmHostUid] = useState<string | null>(null);
 
   const isHost = meta.hostUid === myUid;
@@ -363,21 +368,31 @@ export function LobbyScreen({
 
         {/* Custom prompt option in Game Master mode */}
         {isHost && settings.mode === 'GAME_MASTER' && (
-          <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#141413] bg-[#F5F4EF] p-3">
+          <div className="space-y-2 rounded-xl border border-[#141413] bg-[#F5F4EF] p-3">
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                maxLength={24}
+                value={customCategory}
+                onChange={(e) => setCustomCategory(e.target.value)}
+                placeholder="Category (optional)"
+                className="ink-input py-2 text-xs"
+              />
+              <input
+                type="text"
+                maxLength={40}
+                value={customWord}
+                onChange={(e) => setCustomWord(e.target.value)}
+                placeholder="Custom word (or random)"
+                className="ink-input py-2 text-xs"
+              />
+            </div>
             <input
               type="text"
-              maxLength={24}
-              value={customCategory}
-              onChange={(e) => setCustomCategory(e.target.value)}
-              placeholder="Category (optional)"
-              className="ink-input py-2 text-xs"
-            />
-            <input
-              type="text"
-              maxLength={40}
-              value={customWord}
-              onChange={(e) => setCustomWord(e.target.value)}
-              placeholder="Custom word (or random)"
+              maxLength={140}
+              value={customDescription}
+              onChange={(e) => setCustomDescription(e.target.value)}
+              placeholder="Short meaning / description (optional)"
               className="ink-input py-2 text-xs"
             />
           </div>
@@ -403,7 +418,8 @@ export function LobbyScreen({
             }
             className="ink-input text-sm font-semibold"
           >
-            <option value="ALL">All Categories (350+ Words)</option>
+            <option value="ALL">All Categories (400+ Words)</option>
+            <option value="BD_PACK">BD Special (BD Food &amp; Culture)</option>
             {WORD_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -583,7 +599,7 @@ export function LobbyScreen({
             <button
               type="button"
               disabled={busy || !canStart}
-              onClick={() => void onStartRound(customCategory, customWord)}
+              onClick={() => void onStartRound(customCategory, customWord, customDescription)}
               className="ink-btn w-full bg-[#15803D] px-5 py-3.5 text-base text-[#FFFFFF]"
             >
               <Play className="h-5 w-5 fill-current" />

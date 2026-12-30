@@ -11,6 +11,7 @@ import {
 import { CountdownBar } from '../components/CountdownBar';
 import { DrawingCanvas } from '../components/DrawingCanvas';
 import { HostExitControl } from '../components/HostExitControl';
+import { ReactionBar, ReactionToastOverlay } from '../components/SpectatorReactions';
 import { RolePeekCard } from '../components/RolePeekCard';
 import { TurnOrderStrip } from '../components/TurnOrderStrip';
 import { advanceTurn } from '../engine/roomService';
@@ -19,8 +20,10 @@ import type {
   Player,
   Presence,
   PrivateRole,
+  ReactionKind,
   RoomPublic,
   RoomSettings,
+  SpectatorReaction,
   Stroke,
 } from '../engine/types';
 
@@ -31,12 +34,14 @@ interface GameCanvasScreenProps {
   players: Record<string, Player>;
   presence: Record<string, Presence>;
   privateRole: PrivateRole | null;
+  reactions?: Record<string, SpectatorReaction>;
   strokes: Stroke[];
   myUid: string;
   isHost: boolean;
   hapticsMuted: boolean;
   onToggleHaptics: () => void;
   onVibrate: (pattern: number | number[]) => void;
+  onReact: (kind: ReactionKind) => Promise<void>;
   onReturnToLobby: () => Promise<void>;
   onTransferHost: (newHostUid: string) => Promise<void>;
   onCloseRoom: () => Promise<void>;
@@ -49,12 +54,14 @@ export function GameCanvasScreen({
   players,
   presence,
   privateRole,
+  reactions,
   strokes,
   myUid,
   isHost,
   hapticsMuted,
   onToggleHaptics,
   onVibrate,
+  onReact,
   onReturnToLobby,
   onTransferHost,
   onCloseRoom,
@@ -120,6 +127,7 @@ export function GameCanvasScreen({
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between gap-3 px-4 py-4">
+      <ReactionToastOverlay reactions={reactions} />
       <div className="space-y-3">
         {/* Top Active Player Banner */}
         <header className="flex items-center justify-between gap-2">
@@ -244,6 +252,9 @@ export function GameCanvasScreen({
             <span>{finishingTurn ? 'Advancing Turn…' : 'Done Drawing → Next Turn'}</span>
           </button>
         )}
+
+        {/* Spectator live reaction bar (shown to non-active drawers) */}
+        {!isMyTurn && <ReactionBar onReact={onReact} />}
 
         {/* Host AFK Skip button when timer is unlimited */}
         {unlimitedTime && !isMyTurn && isHost && activePlayer && (

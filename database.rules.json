@@ -106,14 +106,22 @@
               "$uid": {
                 ".read": "auth != null && auth.uid === $uid",
                 ".write": "auth != null && !data.exists() && (root.child('rooms/' + $roomCode + '/public/dealerUid').val() === auth.uid || root.child('rooms/' + $roomCode + '/meta/hostUid').val() === auth.uid)",
-                ".validate": "newData.hasChildren(['role']) && ((newData.child('role').val() === 'IMPOSTER' && !newData.child('word').exists() && !newData.child('salt').exists()) || (newData.child('role').val() === 'SPECTATOR' && !newData.child('word').exists()) || ((newData.child('role').val() === 'ARTIST' || newData.child('role').val() === 'GAME_MASTER') && newData.child('word').isString() && newData.child('word').val().length > 0 && newData.child('word').val().length <= 40 && newData.child('salt').isString()))"
+                ".validate": "newData.hasChildren(['role']) && ((newData.child('role').val() === 'IMPOSTER' && !newData.child('word').exists() && !newData.child('description').exists() && !newData.child('salt').exists()) || (newData.child('role').val() === 'SPECTATOR' && !newData.child('word').exists() && !newData.child('description').exists()) || ((newData.child('role').val() === 'ARTIST' || newData.child('role').val() === 'GAME_MASTER') && newData.child('word').isString() && newData.child('word').val().length > 0 && newData.child('word').val().length <= 40 && (!newData.child('description').exists() || (newData.child('description').isString() && newData.child('description').val().length <= 140)) && newData.child('salt').isString()))"
               }
             },
 
             "dealerVault": {
               ".read": "auth != null && auth.uid === root.child('rooms/' + $roomCode + '/public/dealerUid').val()",
               ".write": "auth != null && !data.exists() && (auth.uid === root.child('rooms/' + $roomCode + '/public/dealerUid').val() || auth.uid === root.child('rooms/' + $roomCode + '/meta/hostUid').val())",
-              ".validate": "newData.hasChildren(['word', 'salt', 'imposterUids']) && newData.child('word').isString() && newData.child('salt').isString()"
+              ".validate": "newData.hasChildren(['word', 'salt', 'imposterUids']) && newData.child('word').isString() && (!newData.child('description').exists() || (newData.child('description').isString() && newData.child('description').val().length <= 140)) && newData.child('salt').isString()"
+            },
+
+            "reactions": {
+              ".read": "auth != null",
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $roomCode + '/public/phase').val() === 'DRAWING' && root.child('rooms/' + $roomCode + '/players/' + auth.uid).exists() && (!data.exists() || now >= data.child('at').val() + 1500)",
+                ".validate": "newData.hasChildren(['kind', 'at', 'name', 'colorHex']) && (newData.child('kind').val() === 'SUS' || newData.child('kind').val() === 'GENIUS' || newData.child('kind').val() === 'CONFUSED' || newData.child('kind').val() === 'LMAO' || newData.child('kind').val() === 'CHAOS') && newData.child('at').val() === now && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 14 && newData.child('colorHex').isString() && newData.child('colorHex').val().matches(/^#[0-9A-Fa-f]{6}$/)"
+              }
             },
 
             "strokes": {
@@ -182,7 +190,7 @@
             "reveal": {
               ".read": "auth != null && root.child('rooms/' + $roomCode + '/public/phase').val() === 'RESULTS'",
               ".write": "auth != null && !data.exists() && (auth.uid === root.child('rooms/' + $roomCode + '/public/dealerUid').val() || auth.uid === root.child('rooms/' + $roomCode + '/meta/hostUid').val() || root.child('rooms/' + $roomCode + '/rounds/' + $roundId + '/private/' + auth.uid + '/role').val() === 'ARTIST') && (root.child('rooms/' + $roomCode + '/public/phase').val() === 'TALLYING' || (root.child('rooms/' + $roomCode + '/public/phase').val() === 'FINAL_GUESS' && (root.child('rooms/' + $roomCode + '/rounds/' + $roundId + '/finalGuess').exists() || (root.child('rooms/' + $roomCode + '/public/guessDurationMs').val() > 0 && root.child('rooms/' + $roomCode + '/public/guessStartedAt').exists() && now >= root.child('rooms/' + $roomCode + '/public/guessStartedAt').val() + root.child('rooms/' + $roomCode + '/public/guessDurationMs').val()) || (root.child('rooms/' + $roomCode + '/public/guessDeadline').exists() && now >= root.child('rooms/' + $roomCode + '/public/guessDeadline').val()))))",
-              ".validate": "newData.hasChildren(['word', 'salt', 'outcome']) && newData.child('word').isString() && newData.child('word').val().length > 0 && newData.child('word').val().length <= 40 && newData.child('salt').isString() && (newData.child('outcome').val() === 'ARTISTS_WIN' || newData.child('outcome').val() === 'IMPOSTER_STOLE_WIN' || newData.child('outcome').val() === 'IMPOSTER_ESCAPED')"
+              ".validate": "newData.hasChildren(['word', 'salt', 'outcome']) && newData.child('word').isString() && newData.child('word').val().length > 0 && newData.child('word').val().length <= 40 && (!newData.child('description').exists() || (newData.child('description').isString() && newData.child('description').val().length <= 140)) && newData.child('salt').isString() && (newData.child('outcome').val() === 'ARTISTS_WIN' || newData.child('outcome').val() === 'IMPOSTER_STOLE_WIN' || newData.child('outcome').val() === 'IMPOSTER_ESCAPED')"
             }
           }
         }

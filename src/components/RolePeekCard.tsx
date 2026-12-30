@@ -111,7 +111,10 @@ export function RolePeekCard({
               <p className="font-display text-3xl font-bold tracking-tight text-[#141413] mt-1">
                 ???
               </p>
-              <p className="text-sm font-semibold text-[#141413]">
+              <p className="text-xs font-medium text-[#5E5C54] max-w-[260px]">
+                Watch everyone else&apos;s strokes closely to figure out the word.
+              </p>
+              <p className="text-xs font-bold text-[#141413]">
                 You are the Imposter. Blend in and guess the prompt.
               </p>
             </>
@@ -120,7 +123,12 @@ export function RolePeekCard({
               <p className="font-display text-3xl font-bold tracking-tight text-[#141413] mt-1">
                 {privateRole?.word ?? '...'}
               </p>
-              <p className="text-sm font-semibold text-[#141413]">
+              {privateRole?.description && (
+                <p className="text-xs font-medium text-[#5E5C54] max-w-[260px]">
+                  {privateRole.description}
+                </p>
+              )}
+              <p className="text-xs font-bold text-[#141413]">
                 {isGameMaster
                   ? 'You are the Game Master moderating this round.'
                   : 'Draw just enough to prove you know it — not too obvious.'}

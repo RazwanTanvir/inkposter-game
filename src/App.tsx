@@ -15,6 +15,7 @@ import {
   lockVotingToTally,
   markPlayerReady,
   playAgain,
+  sendSpectatorReaction,
   submitFinalGuess,
   submitVote,
   switchPlayerColor,
@@ -414,7 +415,7 @@ export function App() {
         onKickPlayer={(targetUid, colorId) => kickPlayer(meta.roomCode, targetUid, colorId)}
         onTransferHost={handleTransferHost}
         onSwitchColor={(oldId, newId) => switchPlayerColor(meta.roomCode, uid, oldId, newId)}
-        onStartRound={async (customCategory, customWord) => {
+        onStartRound={async (customCategory, customWord, customDescription) => {
           setBusy(true);
           setActionError(null);
           try {
@@ -428,6 +429,7 @@ export function App() {
               usedWordIds: pub.usedWordIds,
               customCategory,
               customWord,
+              customDescription,
             });
           } catch (err) {
             setActionError(err instanceof Error ? err.message : 'Could not start round.');
@@ -468,12 +470,23 @@ export function App() {
         players={players}
         presence={presence}
         privateRole={privateRole}
+        reactions={round.reactions}
         strokes={strokes}
         myUid={uid}
         isHost={meta.hostUid === uid}
         hapticsMuted={hapticsMuted}
         onToggleHaptics={toggleHaptics}
         onVibrate={vibrate}
+        onReact={(kind) =>
+          sendSpectatorReaction(
+            meta.roomCode,
+            pub.roundId,
+            uid,
+            players[uid]?.name ?? 'Player',
+            players[uid]?.colorHex ?? '#141413',
+            kind,
+          )
+        }
         onReturnToLobby={handleReturnToLobby}
         onTransferHost={handleTransferHost}
         onCloseRoom={handleCloseRoom}

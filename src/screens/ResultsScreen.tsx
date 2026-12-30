@@ -146,6 +146,11 @@ export function ResultsScreen({
             <p className="font-display text-3xl font-bold text-[#141413]">
               {reveal?.word ?? '…'}
             </p>
+            {reveal?.description && (
+              <p className="mt-1 text-xs font-medium text-[#5E5C54]">
+                {reveal.description}
+              </p>
+            )}
           </div>
           {commitmentValid !== null && (
             <span

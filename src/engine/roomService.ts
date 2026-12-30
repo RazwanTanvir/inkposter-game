@@ -23,6 +23,7 @@ import type {
   GamePhase,
   Player,
   PrivateRole,
+  ReactionKind,
   RoomMeta,
   RoomPublic,
   RoomSettings,
@@ -452,6 +453,7 @@ export async function resolveTally(
     [`rooms/${roomCode}/rounds/${roundId}/tally`]: tally,
     [`rooms/${roomCode}/rounds/${roundId}/reveal`]: {
       word: vault.word,
+      description: vault.description ?? '',
       salt: vault.salt,
       aliases: vault.aliases ?? [],
       outcome: 'IMPOSTER_ESCAPED' as RoundOutcome,
@@ -495,6 +497,7 @@ export async function finalizeResults(
   isDealer: boolean,
 ): Promise<void> {
   let word = privateRole?.word;
+  let description = privateRole?.description;
   let salt = privateRole?.salt;
   let aliases = privateRole?.aliases ?? [];
 
@@ -503,6 +506,7 @@ export async function finalizeResults(
     if (vaultSnap.exists()) {
       const vault = vaultSnap.val() as DealerVault;
       word = vault.word;
+      description = vault.description;
       salt = vault.salt;
       aliases = vault.aliases ?? [];
     }
@@ -518,6 +522,7 @@ export async function finalizeResults(
   const updates: Record<string, unknown> = {
     [`rooms/${roomCode}/rounds/${roundId}/reveal`]: {
       word,
+      description: description ?? '',
       salt,
       aliases,
       outcome,
@@ -579,4 +584,21 @@ export async function playAgain(
   }
 
   await update(ref(db), updates);
+}
+
+
+export async function sendSpectatorReaction(
+  roomCode: string,
+  roundId: number,
+  uid: string,
+  name: string,
+  colorHex: string,
+  kind: ReactionKind,
+): Promise<void> {
+  await set(ref(db, `rooms/${roomCode}/rounds/${roundId}/reactions/${uid}`), {
+    kind,
+    at: serverTimestamp(),
+    name: sanitizeName(name) || 'Player',
+    colorHex,
+  });
 }

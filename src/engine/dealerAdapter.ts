@@ -14,6 +14,7 @@ export interface StartRoundInput {
   usedWordIds?: Record<string, boolean>;
   customCategory?: string;
   customWord?: string;
+  customDescription?: string;
 }
 
 export interface RoundDealerAdapter {
@@ -41,13 +42,21 @@ function resolveWordChoice(
   usedWordIds: Record<string, boolean> | undefined,
   customCategory?: string,
   customWord?: string,
-): { wordId: string | null; category: string; word: string; aliases: string[] } {
+  customDescription?: string,
+): {
+  wordId: string | null;
+  category: string;
+  word: string;
+  description: string;
+  aliases: string[];
+} {
   const trimmedWord = customWord?.trim();
   if (mode === 'GAME_MASTER' && trimmedWord) {
     return {
       wordId: null,
       category: customCategory?.trim() || 'Custom',
       word: trimmedWord.slice(0, 40),
+      description: (customDescription?.trim() || '').slice(0, 140),
       aliases: [],
     };
   }
@@ -56,6 +65,7 @@ function resolveWordChoice(
     wordId: picked.id,
     category: picked.category,
     word: picked.word,
+    description: picked.description,
     aliases: picked.aliases ?? [],
   };
 }
@@ -72,6 +82,7 @@ export const sparkClientDealer: RoundDealerAdapter = {
       usedWordIds,
       customCategory,
       customWord,
+      customDescription,
     } = input;
 
     const allEntries = Object.entries(players);
@@ -103,12 +114,13 @@ export const sparkClientDealer: RoundDealerAdapter = {
       turnOrder.push(...baseTurnOrder);
     }
 
-    const { wordId, category, word, aliases } = resolveWordChoice(
+    const { wordId, category, word, description, aliases } = resolveWordChoice(
       settings.mode,
       settings,
       usedWordIds,
       customCategory,
       customWord,
+      customDescription,
     );
 
     const salt = generateSalt();
@@ -131,6 +143,7 @@ export const sparkClientDealer: RoundDealerAdapter = {
       [`rooms/${roomCode}/public/revoteCount`]: 0,
       [`rooms/${roomCode}/rounds/${nextRoundId}/dealerVault`]: {
         word,
+        description,
         salt,
         aliases,
         imposterUids,
@@ -147,6 +160,7 @@ export const sparkClientDealer: RoundDealerAdapter = {
         updates[`rooms/${roomCode}/rounds/${nextRoundId}/private/${uid}`] = {
           role: 'GAME_MASTER',
           word,
+          description,
           salt,
           aliases,
         };
@@ -164,6 +178,7 @@ export const sparkClientDealer: RoundDealerAdapter = {
         updates[`rooms/${roomCode}/rounds/${nextRoundId}/private/${uid}`] = {
           role: 'ARTIST',
           word,
+          description,
           salt,
           aliases,
         };

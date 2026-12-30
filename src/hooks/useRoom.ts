@@ -21,6 +21,7 @@ import type {
   RoomSettings,
   RoundData,
   RoundReveal,
+  SpectatorReaction,
   Stroke,
   VoteTally,
 } from '../engine/types';
@@ -117,6 +118,12 @@ export function useRoom(roomCode: string | null, uid: string | null): UseRoomRes
         setRound((prev) => ({
           ...prev,
           strokes: (snap.val() ?? {}) as Record<string, RawStroke>,
+        }));
+      }),
+      onValue(ref(db, `${base}/reactions`), (snap) => {
+        setRound((prev) => ({
+          ...prev,
+          reactions: (snap.val() ?? {}) as Record<string, SpectatorReaction>,
         }));
       }),
       onValue(ref(db, `${base}/voteStatus`), (snap) => {

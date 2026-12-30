@@ -425,4 +425,62 @@ describe('RTDB Anti-Cheat Security Rules', () => {
       }),
     );
   });
+
+  it('forbids leaking word description to IMPOSTER private node', async () => {
+    await seedDrawingRoom();
+    const alexDb = testEnv.authenticatedContext('alex').database();
+
+    // Imposter cannot receive description
+    await assertFails(
+      set(ref(alexDb, 'rooms/X7K9/rounds/1/private/ghost_imp'), {
+        role: 'IMPOSTER',
+        description: 'Crispy hollow street-food balls',
+      }),
+    );
+
+    // Artist CAN receive description
+    await assertSucceeds(
+      set(ref(alexDb, 'rooms/X7K9/rounds/1/private/ghost_art'), {
+        role: 'ARTIST',
+        word: 'Fuchka',
+        description: 'Crispy hollow street-food balls',
+        salt: 's2',
+      }),
+    );
+  });
+
+  it('allows rate-limited valid spectator reactions during DRAWING and rejects spam/invalid kinds', async () => {
+    await seedDrawingRoom();
+    const samDb = testEnv.authenticatedContext('sam').database();
+
+    // Invalid kind rejected
+    await assertFails(
+      set(ref(samDb, 'rooms/X7K9/rounds/1/reactions/sam'), {
+        kind: 'BAD_KIND',
+        at: serverTimestamp(),
+        name: 'Sam',
+        colorHex: '#0F766E',
+      }),
+    );
+
+    // Valid reaction succeeds
+    await assertSucceeds(
+      set(ref(samDb, 'rooms/X7K9/rounds/1/reactions/sam'), {
+        kind: 'SUS',
+        at: serverTimestamp(),
+        name: 'Sam',
+        colorHex: '#0F766E',
+      }),
+    );
+
+    // Immediate spam (< 1500ms) is rejected
+    await assertFails(
+      set(ref(samDb, 'rooms/X7K9/rounds/1/reactions/sam'), {
+        kind: 'LMAO',
+        at: serverTimestamp(),
+        name: 'Sam',
+        colorHex: '#0F766E',
+      }),
+    );
+  });
 });

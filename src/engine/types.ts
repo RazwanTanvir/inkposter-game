@@ -77,12 +77,14 @@ export interface Presence {
 export interface PrivateRole {
   role: SecretRole;
   word?: string;
+  description?: string;
   salt?: string;
   aliases?: string[];
 }
 
 export interface DealerVault {
   word: string;
+  description?: string;
   salt: string;
   aliases?: string[];
   imposterUids: Record<string, boolean>;
@@ -125,8 +127,18 @@ export interface FinalGuess {
   submittedByUid: string;
 }
 
+export type ReactionKind = 'SUS' | 'GENIUS' | 'CONFUSED' | 'LMAO' | 'CHAOS';
+
+export interface SpectatorReaction {
+  kind: ReactionKind;
+  at: number;
+  name: string;
+  colorHex: string;
+}
+
 export interface RoundReveal {
   word: string;
+  description?: string;
   salt: string;
   aliases?: string[];
   outcome: RoundOutcome;
@@ -136,6 +148,7 @@ export interface RoundReveal {
 export interface RoundData {
   ready?: Record<string, boolean>;
   strokes?: Record<string, RawStroke>;
+  reactions?: Record<string, SpectatorReaction>;
   voteStatus?: Record<string, boolean>;
   votes?: Record<string, string>;
   tally?: VoteTally;
